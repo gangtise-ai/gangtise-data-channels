@@ -50,6 +50,7 @@ GTS_SAVE_EXTENSION = os.getenv("GTS_SAVE_EXTENSION", "md")
 GANGTISE_QUOTE_DOMAIN = gangtise_domain("GANGTISE_QUOTE_DOMAIN", "https://openapi.gangtise.com/application/open-quote")
 GANGTISE_FUNDAMENTAL_DOMAIN = gangtise_domain("GANGTISE_FUNDAMENTAL_DOMAIN", "https://openapi.gangtise.com/application/open-fundamental")
 GANGTISE_REFERENCE_DOMAIN = gangtise_domain("GANGTISE_REFERENCE_DOMAIN", "https://openapi.gangtise.com/application/open-reference")
+GANGTISE_OPENAI_DOMAIN = gangtise_domain("GANGTISE_OPENAI_DOMAIN", "https://openapi.gangtise.com/application/open-ai")
 SECURITIES_SEARCH_URL = GANGTISE_REFERENCE_DOMAIN + "/securities/search"
 
 FUND_BASIC_INFO_URL = GANGTISE_FUNDAMENTAL_DOMAIN + "/fund/basic-info"
@@ -70,6 +71,7 @@ FUND_MANAGER_INFO_URL = GANGTISE_FUNDAMENTAL_DOMAIN + "/fund/manager-info"
 FUND_ETF_PCF_HEADER_URL = GANGTISE_FUNDAMENTAL_DOMAIN + "/fund/etf-pcf-header"
 FUND_ETF_PCF_COMPONENTS_URL = GANGTISE_FUNDAMENTAL_DOMAIN + "/fund/etf-pcf-components"
 FUND_ETF_SHARE_CHANGE_URL = GANGTISE_FUNDAMENTAL_DOMAIN + "/fund/etf-share-change"
+FUND_STRATEGY_OPERATION_URL = GANGTISE_OPENAI_DOMAIN + "/fund/strategy-operation"
 GANGTISE_INDICATOR_DOMAIN = gangtise_domain("GANGTISE_INDICATOR_DOMAIN", "https://openapi.gangtise.com/application/open-indicator")
 INDICATOR_SEARCH_URL = GANGTISE_INDICATOR_DOMAIN + "/EDE/search"
 INDICATOR_TIME_SERIES_URL = GANGTISE_INDICATOR_DOMAIN + "/EDE/time-series"
@@ -181,6 +183,7 @@ METHOD_NAME_MAP = {
     "etf_header": "ETF申赎基本资料",
     "etf_components": "ETF申赎成分股",
     "etf_share": "ETF基金份额变动",
+    "strategy_operation": "基金投资策略与运作要点",
 }
 
 PREVIEW_MAX_CELL_LENGTH = 60
@@ -404,8 +407,10 @@ def parse_choice(raw, alias_to_value: Dict[str, str], label: str) -> Tuple[Optio
     return (values[0] if values else None), None
 
 _ERROR_HINTS = {
+    "100004": "单页条数 size 不能超过 100",
+    "100005": "announcementType 仅支持 prospectus（招募说明书）或 periodicReport（定期报告）",
     "100006": "结果超出单次 10000 行上限，请缩短日期区间或减少基金数量后重试",
-    "110001": "日期格式不受支持，请使用 yyyy-MM-dd",
+    "110001": "日期格式不受支持，请使用 yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss",
     "110002": "开始日期不能晚于结束日期",
     "120001": "基金代码格式无效，可直接传基金简称由脚本自动解析",
 }
@@ -471,6 +476,16 @@ ENUM_LABELS = {
         "citicIndustry": "中信一级行业",
     },
     "positionType": {"top": "重仓", "all": "全部"},
+    "announcementType": {
+        "prospectus": "招募说明书",
+        "periodicReport": "定期报告",
+    },
+    "category": {
+        "strategy": "投资策略",
+        "action": "本期操作",
+        "marketView": "市场观点",
+        "plan": "后续计划",
+    },
 }
 
 def localize_enums(df: pd.DataFrame) -> pd.DataFrame:

@@ -1,9 +1,0 @@
-{
-  "mcpServers": {
-    "gangtise-mcp": {
-      "type": "http",
-      "url": "https://openapi.gangtise.com/application/mcp/",
-      "auth_type": "api_key"
-    }
-  }
-}

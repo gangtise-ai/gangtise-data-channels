@@ -26,9 +26,8 @@ skills/tools/
 skills/system/
 skills/_spec/
 
-# 插件内 skills 由 scripts/package_plugins.py 从 research-mcp 灌入，不入库
-plugins/*/skills/
-plugins/doubao/skill/
+# 插件包与渠道脚手架：本机/内部分发，不进公开仓（历史提交可保留）
+plugins/
 
 # 本地接口问题复现记录
 problem.md

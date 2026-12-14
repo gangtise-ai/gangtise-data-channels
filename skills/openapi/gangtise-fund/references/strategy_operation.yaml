@@ -1,0 +1,27 @@
+name: strategy_operation
+title: StrategyOperation
+description: "基金投资策略与运作要点：从招募说明书与定期报告中提取投资策略、本期操作、市场观点与后续计划，每条要点附原文摘录。按公告发布时间倒序；成功返回按 5 积分/次计费。"
+parameters:
+  securities:
+    type: array
+    description: "基金代码/简称/拼音，逗号分隔；亦可传 .csv 路径。脚本自动解析为 fundCodeList（场外请直接传 .OF）"
+    items:
+      type: string
+    required: true
+  start_date:
+    type: string
+    description: "公告发布时间起，yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss；不传则不限制"
+  end_date:
+    type: string
+    description: "公告发布时间止，yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss；不传则不限制"
+  announcement_type:
+    type: string
+    description: "公告类型：prospectus（招募说明书）或 periodicReport（定期报告）；不传返回全部。亦接受中文别名"
+  page_from:
+    type: integer
+    description: "分页偏移，从 0 开始；默认 0"
+    default: 0
+  page_size:
+    type: integer
+    description: "单页公告条数，最多 100；默认 20。一行要点对应 CSV 一行，条数可能大于本页公告数"
+    default: 20

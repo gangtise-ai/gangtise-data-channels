@@ -221,6 +221,9 @@
       "/fund/fee-rate",
       "/fund/manager-history"
     ],
+    "strategy_operation": [
+      "/fund/strategy-operation"
+    ],
     "top_holders": [
       "/fund/top10-holders"
     ],
@@ -531,6 +534,9 @@
       "security": [
         "/securities/search"
       ],
+      "strategy_operation": [
+        "/fund/strategy-operation"
+      ],
       "top_holders": [
         "/fund/top10-holders"
       ]
@@ -675,6 +681,7 @@
     "/fund/manager-info",
     "/fund/nav",
     "/fund/stock-portfolio",
+    "/fund/strategy-operation",
     "/fund/top10-holders",
     "/independent-opinion/download/file",
     "/independent-opinion/getList",
@@ -799,6 +806,7 @@
     "FUND_MANAGER_INFO_URL": "/fund/manager-info",
     "FUND_NAV_URL": "/fund/nav",
     "FUND_STOCK_PORTFOLIO_URL": "/fund/stock-portfolio",
+    "FUND_STRATEGY_OPERATION_URL": "/fund/strategy-operation",
     "FUND_TOP10_HOLDERS_URL": "/fund/top10-holders",
     "GANGTISE_AGENT_URL": "/agent",
     "GET_NOTE_LIST_URL": "/stock-pool/getNoteList",

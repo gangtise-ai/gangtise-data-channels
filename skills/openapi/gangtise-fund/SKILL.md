@@ -1,7 +1,7 @@
 ---
 name: gangtise-fund
-description: 通过 Gangtise 金融 Open API 拉取公募基金结构化数据，覆盖：基金基本信息、费率、历任基金经理、基金经理档案、资产配置与行业/券种/基金类型分布、持股/持债/持基明细、资产规模、持有人结构与前十大持有人、净值表现、ETF 申赎清单与份额变动、基金公司指标（EDE）；基金检索（security）已嵌入各脚本，场内基金可直接用简称、拼音或代码指代。当用户需要可落盘的公募基金表格数据时使用。
-version: 1.7.0
+description: 通过 Gangtise 金融 Open API 拉取公募基金结构化数据，覆盖：基金基本信息、费率、历任基金经理、基金经理档案、资产配置与行业/券种/基金类型分布、持股/持债/持基明细、资产规模、持有人结构与前十大持有人、净值表现、投资策略与运作要点、ETF 申赎清单与份额变动、基金公司指标（EDE）；基金检索（security）已嵌入各脚本，场内基金可直接用简称、拼音或代码指代。当用户需要可落盘的公募基金表格数据时使用。
+version: 1.8.0
 author: Gangtise
 metadata:
   category: openapi
@@ -35,6 +35,7 @@ metadata:
 | 机构/个人/员工持有占比、持有人户数 | `holder_structure.py` | — | `--securities` | 全部报告期 |
 | 前十大持有人 | `top_holders.py` | — | `--securities` | 全部报告期 |
 | 单位净值、累计净值、复权净值、货币基金万份收益 | `nav.py` | — | `--securities` | 近 7 日 |
+| 招募说明书/定期报告里的投资策略、本期操作、市场观点、后续计划（附原文） | `strategy_operation.py` | — | `--securities` | 不限制（权限内） |
 | 基金经理学历、从业年限、在管规模与简介 | `manager.py` | — | `--names` | — |
 | ETF 最新申赎状态、最小申赎单位、现金差额 | `etf_header.py` | — | `--securities` | 最新交易日 |
 | ETF 最新申赎成分股 | `etf_components.py` | — | `--securities` | 最新交易日 |
@@ -103,6 +104,15 @@ python3 scripts/nav.py --securities 159967.SZ -sd 2026-08-25 -ed 2026-08-27
 ```
 
 详见 [资产规模](./references/asset_size.md)、[持有人结构](./references/holder_structure.md)、[前十大持有人](./references/top_holders.md)、[净值表现](./references/nav.md)。
+
+### 投资策略与运作要点
+
+```bash
+python3 scripts/strategy_operation.py --securities 016299.OF --announcement-type prospectus --size 3
+python3 scripts/strategy_operation.py --securities 005827.OF -sd 2025-01-01 -ed 2026-12-31 --announcement-type 定期报告
+```
+
+从招募说明书与定期报告提取策略/操作/观点/计划要点（附原文）。`--securities` 与其他脚本一样自动解析为 `fundCodeList`。`--announcement-type` 可选 `prospectus` / `periodicReport`（或中文）。成功返回按 5 积分/次计费。详见 [投资策略与运作要点](./references/strategy_operation.md)。
 
 ### ETF 申赎
 

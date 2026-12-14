@@ -11,6 +11,7 @@ from .nav import fund_nav as nav
 from .portfolio import fund_portfolio as portfolio
 from .profile import fund_profile as profile
 from .security import security_search as security
+from .strategy_operation import fund_strategy_operation as strategy_operation
 from .top_holders import fund_top_holders as top_holders
 
 CLI_PREFIX = "fund"
@@ -29,4 +30,5 @@ TOOL_HANDLERS = {
     "etf_header": etf_header,
     "etf_components": etf_components,
     "etf_share": etf_share,
+    "strategy_operation": strategy_operation,
 }
