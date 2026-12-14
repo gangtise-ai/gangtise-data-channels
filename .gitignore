@@ -20,10 +20,15 @@ skills/openapi/**/scripts/_core/
 
 # 非开源 skill 类：仅本机/内部分发，不进公开仓
 skills/research/
+skills/research-mcp/
 skills/others/
 skills/tools/
 skills/system/
 skills/_spec/
+
+# 插件内 skills 由 scripts/package_plugins.py 从 research-mcp 灌入，不入库
+plugins/*/skills/
+plugins/doubao/skill/
 
 # 本地接口问题复现记录
 problem.md
@@ -47,5 +52,12 @@ mcp/token_refresh/**
 # 本地打包/上传脚本
 scripts/package_skills.sh
 scripts/upload_to_obs.py
+scripts/upload_3rd_plugins.py
+
+# 本地运维（内网 Kibana / 本机 cron）
+scripts/mcp_channel_usage.py
+scripts/mcp_channel_usage_daily.sh
+scripts/install_mcp_channel_usage_cron.sh
+
 deploy/
 .tmp

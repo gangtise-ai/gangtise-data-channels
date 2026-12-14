@@ -176,6 +176,15 @@ After editing `core/` or `skills/openapi/`, run `python3 scripts/generate.py` at
 
 ---
 
+## Multi-platform plugins
+
+Research workflows that depend on this MCP (not MCP tools themselves) live under `plugins/` — see [plugins/PLATFORM.md](plugins/PLATFORM.md). Build:
+
+```bash
+python3 scripts/build_research_mcp.py
+python3 scripts/package_plugins.py
+```
+
 Chinese: [README.cn.md](README.cn.md).
 
 ## License

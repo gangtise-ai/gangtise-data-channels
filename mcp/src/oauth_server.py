@@ -1282,6 +1282,12 @@ async def token(request: Request) -> Response:
 async def health(request: Request) -> Response:
     oauth_on = oauth_challenge_enabled()
     external = uses_external_authorization_server(request)
+    try:
+        from release_meta import release_meta
+
+        meta = release_meta()
+    except Exception:
+        meta = {}
     return JSONResponse(
         {
             "status": "ok",
@@ -1292,6 +1298,10 @@ async def health(request: Request) -> Response:
             "resource": public_resource_url(request) if oauth_on else None,
             "issuer": resolve_public_base(request) if oauth_on else None,
             "upstream": resolve_oauth_upstream() if external else None,
+            "mcp_version": meta.get("mcp_version"),
+            "plugin_bundle": meta.get("plugin_bundle"),
+            "skills_research_mcp": meta.get("skills_research_mcp"),
+            "version_url": meta.get("version_url"),
         }
     )
 

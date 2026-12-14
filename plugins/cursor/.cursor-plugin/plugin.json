@@ -1,0 +1,31 @@
+{
+  "name": "gangtise-research",
+  "version": "1.0.0",
+  "description": "Gangtise 投研：research-mcp skills + 远程 Gangtise MCP（可选积分 hooks）",
+  "author": {
+    "name": "Gangtise"
+  },
+  "keywords": [
+    "gangtise",
+    "research",
+    "mcp",
+    "finance"
+  ],
+  "variables": {
+    "type": "object",
+    "properties": {
+      "GTS_ACCESS_KEY": {
+        "type": "string",
+        "description": "Gangtise Access Key"
+      },
+      "GTS_SECRET_KEY": {
+        "type": "string",
+        "description": "Gangtise Secret Key"
+      }
+    },
+    "required": [
+      "GTS_ACCESS_KEY",
+      "GTS_SECRET_KEY"
+    ]
+  }
+}

@@ -98,6 +98,22 @@ def _format_rag_result(result: dict):
         }
         for result in result["data"]
     ]
+    today = datetime.date.today()
+
+    def _day(item):
+        match = re.search(r"(\d{4})[-/](\d{1,2})[-/](\d{1,2})", str(item.get("文件时间") or ""))
+        if not match:
+            return datetime.date.min
+        try:
+            return datetime.date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+        except ValueError:
+            return datetime.date.min
+
+    _result.sort(key=_day, reverse=True)
+    for item in _result:
+        day = _day(item)
+        if day != datetime.date.min and (today - day).days > 90:
+            item["陈旧"] = f"距今{(today - day).days}天"
     _result = {
         "state": "success" if result["code"] in [200, "000000"] or result["status"] == True else "error",
         "message": result["msg"],

@@ -1,0 +1,13 @@
+{
+  "name": "gangtise-marketplace",
+  "owner": {
+    "name": "Gangtise"
+  },
+  "plugins": [
+    {
+      "name": "gangtise-research",
+      "source": "./",
+      "description": "Gangtise 投研：research-mcp skills + 远程 Gangtise MCP（可选积分 hooks）"
+    }
+  ]
+}

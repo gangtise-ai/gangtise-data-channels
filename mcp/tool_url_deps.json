@@ -3,6 +3,7 @@
   "mcp_root": "/Users/yanxiao/Documents/code/gangtise-data-channels/mcp",
   "tools": {
     "earnings_review": [],
+    "expert_intel": [],
     "hot_topic": [],
     "investment_logic": [],
     "management_sentiment": [],
@@ -83,6 +84,7 @@
       "/valuation-analysis"
     ],
     "block_constituents": [
+      "/index/constituent-weight",
       "/sectors/constituents",
       "/sectors/search"
     ],
@@ -95,6 +97,11 @@
       "/concept/v2/info",
       "/concept/v2/securities"
     ],
+    "constituents": [
+      "/index/constituent-weight",
+      "/sectors/constituents",
+      "/sectors/search"
+    ],
     "earning_forecast": [
       "/earning-forecast"
     ],
@@ -103,6 +110,7 @@
       "/fund-flow/sector-daily",
       "/sectors/search"
     ],
+    "fx": [],
     "industry_indicator": [
       "/EDB/getData",
       "/EDB/search"
@@ -115,7 +123,9 @@
     ],
     "foreign_opinion": [
       "/foreign-opinion/v2/getList",
-      "/independent-opinion/getList"
+      "/independent-opinion/getList",
+      "/overseasAccount/search",
+      "/overseasOpinion/getList"
     ],
     "foreign_report": [
       "/foreign-report/getList"
@@ -133,6 +143,7 @@
       "/foreign-report/download/file",
       "/independent-opinion/download/file",
       "/officialAccount/download/file",
+      "/overseasOpinion/getDetail",
       "/pamirs-summary/download/file",
       "/schedule/performance-calendar/download/file",
       "/summary/v2/download/file"
@@ -253,6 +264,7 @@
     ],
     "wechat_message": [
       "/wechatgroupmsg/chatroomId",
+      "/wechatgroupmsg/download/file",
       "/wechatgroupmsg/list"
     ],
     "screener": [],
@@ -263,6 +275,7 @@
   "by_package": {
     "gangtise_agent": {
       "earnings_review": [],
+      "expert_intel": [],
       "hot_topic": [],
       "investment_logic": [],
       "management_sentiment": [],
@@ -339,6 +352,7 @@
     },
     "gangtise_data": {
       "block_constituents": [
+        "/index/constituent-weight",
         "/sectors/constituents",
         "/sectors/search"
       ],
@@ -350,6 +364,11 @@
       "concept": [
         "/concept/v2/info",
         "/concept/v2/securities"
+      ],
+      "constituents": [
+        "/index/constituent-weight",
+        "/sectors/constituents",
+        "/sectors/search"
       ],
       "earning_forecast": [
         "/earning-forecast"
@@ -372,6 +391,7 @@
         "/fund-flow/sector-daily",
         "/sectors/search"
       ],
+      "fx": [],
       "industry_indicator": [
         "/EDB/getData",
         "/EDB/search"
@@ -403,7 +423,9 @@
       ],
       "foreign_opinion": [
         "/foreign-opinion/v2/getList",
-        "/independent-opinion/getList"
+        "/independent-opinion/getList",
+        "/overseasAccount/search",
+        "/overseasOpinion/getList"
       ],
       "foreign_report": [
         "/foreign-report/getList"
@@ -421,6 +443,7 @@
         "/foreign-report/download/file",
         "/independent-opinion/download/file",
         "/officialAccount/download/file",
+        "/overseasOpinion/getDetail",
         "/pamirs-summary/download/file",
         "/schedule/performance-calendar/download/file",
         "/summary/v2/download/file"
@@ -557,6 +580,7 @@
       ],
       "wechat_message": [
         "/wechatgroupmsg/chatroomId",
+        "/wechatgroupmsg/download/file",
         "/wechatgroupmsg/list"
       ]
     },
@@ -654,6 +678,7 @@
     "/fund/top10-holders",
     "/independent-opinion/download/file",
     "/independent-opinion/getList",
+    "/index/constituent-weight",
     "/kline/daily",
     "/kline/minute",
     "/main-business",
@@ -663,6 +688,9 @@
     "/my-conference/getList",
     "/officialAccount/download/file",
     "/officialAccount/getList",
+    "/overseasAccount/search",
+    "/overseasOpinion/getDetail",
+    "/overseasOpinion/getList",
     "/pamirs-summary/download/file",
     "/pamirs-summary/getList",
     "/quote/realtime",
@@ -695,6 +723,7 @@
     "/valuation-analysis",
     "/web-search/search",
     "/wechatgroupmsg/chatroomId",
+    "/wechatgroupmsg/download/file",
     "/wechatgroupmsg/list"
   ],
   "url_constants": {
@@ -738,6 +767,7 @@
     "EARNING_FORECAST_URL": "/earning-forecast",
     "EDB_GET_DATA_URL": "/EDB/getData",
     "EDB_SEARCH_URL": "/EDB/search",
+    "EXPERT_INTEL_LIST_URL": "/expertIntel/getList",
     "FILE_URL": "/ai/resource/download",
     "FINANCIAL_REPORT_BALANCE_URL": "/financial-report/balance-sheet/accumulated",
     "FINANCIAL_REPORT_CASH_FLOW_QUARTERLY_URL": "/financial-report/cash-flow-statement/quarterly",
@@ -782,6 +812,7 @@
     "HOT_TOPIC_LIST_URL": "/hot-topic/getList",
     "INDEPENDENT_OPINION_DOWNLOAD_URL": "/independent-opinion/download/file",
     "INDEPENDENT_OPINION_LIST_URL": "/independent-opinion/getList",
+    "INDEX_CONSTITUENT_WEIGHT_URL": "/index/constituent-weight",
     "INDICATOR_CROSS_SECTION_URL": "/EDE/cross-section",
     "INDICATOR_SEARCH_URL": "/EDE/search",
     "INDICATOR_TIME_SERIES_URL": "/EDE/time-series",
@@ -796,6 +827,9 @@
     "OFFICIAL_ACCOUNT_SEARCH_URL": "/officialAccount/search",
     "OPINION_DETAIL_URL": "/chief-opinion/getDetail",
     "OPINION_URL": "/chief-opinion/v2/getList",
+    "OVERSEAS_ACCOUNT_SEARCH_URL": "/overseasAccount/search",
+    "OVERSEAS_OPINION_DETAIL_URL": "/overseasOpinion/getDetail",
+    "OVERSEAS_OPINION_LIST_URL": "/overseasOpinion/getList",
     "PAMIRS_SUMMARY_DOWNLOAD_URL": "/pamirs-summary/download/file",
     "PAMIRS_SUMMARY_URL": "/pamirs-summary/getList",
     "PERFORMANCE_CALENDAR_DOWNLOAD_URL": "/schedule/performance-calendar/download/file",
@@ -835,6 +869,7 @@
     "VALUATION_URL": "/valuation-analysis",
     "WEB_SEARCH_URL": "/web-search/search",
     "WECHAT_GROUP_CHATROOM_URL": "/wechatgroupmsg/chatroomId",
+    "WECHAT_GROUP_MSG_DOWNLOAD_URL": "/wechatgroupmsg/download/file",
     "WECHAT_GROUP_MSG_LIST_URL": "/wechatgroupmsg/list"
   },
   "ignore_urls": [

@@ -74,4 +74,6 @@ python3 scripts/foreign_report.py -k 半导体 -sd 2026-01-01 -ed 2026-05-31 -d 
 python3 scripts/get_file.py --file-id <reportId> --file-type "外资研报"
 ```
 
+下载可能较慢（客户端等待上限约 600 秒）。超时后可稍后重试；优先 `-dt pdf` 原文，`zh_pdf` / `zh_markdown` 可能更慢。
+
 - **失败**：返回错误信息；试用账号若超出一个月范围可能被接口拒绝。

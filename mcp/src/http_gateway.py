@@ -85,12 +85,21 @@ def create_app(backends: Dict[str, int]) -> Starlette:
         mcp_examples += ", ..."
 
     async def health(_: Request) -> JSONResponse:
+        try:
+            from release_meta import release_meta
+
+            meta = release_meta()
+        except Exception:
+            meta = {}
         return JSONResponse(
             {
                 "status": "ok",
                 "layout": "gateway",
                 "mcp_path": mcp_path_base(),
                 "services": sorted(backends.keys()),
+                "mcp_version": meta.get("mcp_version"),
+                "plugin_bundle": meta.get("plugin_bundle"),
+                "version_url": meta.get("version_url"),
                 "endpoints": {
                     slug: {
                         "mcp": backend_mcp_path(slug),

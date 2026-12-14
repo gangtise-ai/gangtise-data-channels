@@ -40,6 +40,7 @@ from .utils import (
     INDEPENDENT_OPINION_DOWNLOAD_URL,
     OPINION_DETAIL_URL,
     FOREIGN_OPINION_DETAIL_URL,
+    OVERSEAS_OPINION_DETAIL_URL,
     PERFORMANCE_CALENDAR_DOWNLOAD_URL,
     FILE_TYPE_MAP,
     file_dir,
@@ -47,6 +48,34 @@ from .utils import (
     remove_html_tags)
 from .gts_auth import authorized_request, get_authorization_headers
 from .gts_runtime import ValidationError, credit_guard_enabled, request_json
+
+# 外资研报 download/file 常需服务端现取/现译，默认 300s 易 ReadTimeout。
+DOWNLOAD_CONNECT_TIMEOUT = 30
+DOWNLOAD_READ_TIMEOUT = 300
+FOREIGN_REPORT_READ_TIMEOUT = 600
+
+
+def _download_timeout(file_type: str):
+    """(connect, read)：外资研报读超时更长，其余保持 300。"""
+    read = FOREIGN_REPORT_READ_TIMEOUT if str(file_type or "").strip() == "外资研报" else DOWNLOAD_READ_TIMEOUT
+    return (DOWNLOAD_CONNECT_TIMEOUT, read)
+
+
+def _format_download_timeout_error(file_type: str, exc: BaseException) -> str:
+    if str(file_type or "").strip() == "外资研报":
+        return (
+            f"下载超时（已等待约 {FOREIGN_REPORT_READ_TIMEOUT} 秒仍无数据）。"
+            "可稍后重试；优先用 pdf 原文，zh_pdf/zh_markdown 可能更慢。"
+        )
+    return str(exc)
+
+
+def _is_timeout_error(exc: BaseException) -> bool:
+    if isinstance(exc, (requests.Timeout, requests.exceptions.Timeout)):
+        return True
+    name = type(exc).__name__
+    return "Timeout" in name or "timed out" in str(exc).lower()
+
 
 def _has_cjk(text: str) -> bool:
     return any("\u4e00" <= ch <= "\u9fff" for ch in text)
@@ -296,16 +325,19 @@ def _request_download(file_id: str, file_type: str, download_type: str, headers:
         "公众号": OFFICIAL_ACCOUNT_DOWNLOAD_URL,
         "财报日历": PERFORMANCE_CALENDAR_DOWNLOAD_URL,
     }
+    timeout = _download_timeout(file_type)
     if file_type in url_map:
         params = _build_download_params(file_id, file_type, download_type)
-        response = authorized_request("GET", url_map[file_type], headers=headers, params=params, timeout=300)
+        response = authorized_request(
+            "GET", url_map[file_type], headers=headers, params=params, timeout=timeout
+        )
         return response
 
     params = {
         "sourceId": file_id,
         "resourceType": FILE_TYPE_MAP[file_type],
     }
-    return authorized_request("GET", FILE_URL, headers=headers, params=params, timeout=300)
+    return authorized_request("GET", FILE_URL, headers=headers, params=params, timeout=timeout)
 
 
 def _independent_opinion_file_type(download_type: Optional[str]) -> int:
@@ -324,8 +356,12 @@ def _independent_opinion_file_type(download_type: Optional[str]) -> int:
     )
 
 
+_OPINION_DETAIL_TYPES = frozenset(("首席观点", "外资机构观点", "海外社媒观点"))
+_OPINION_DETAIL_TRANSLATE_TYPES = frozenset(("外资机构观点", "海外社媒观点"))
+
+
 def _is_opinion_detail_type(file_type: str) -> bool:
-    return str(file_type or "").strip() in ("首席观点", "外资机构观点")
+    return str(file_type or "").strip() in _OPINION_DETAIL_TYPES
 
 
 def _opinion_detail_wants_translate(download_type: Optional[str]) -> bool:
@@ -351,6 +387,7 @@ OPINION_DETAIL_BATCH = 20
 _OPINION_DETAIL_SPECS = {
     "首席观点": (OPINION_DETAIL_URL, "chiefOpinionIdList", "chiefOpinionId"),
     "外资机构观点": (FOREIGN_OPINION_DETAIL_URL, "foreignOpinionIdList", "foreignOpinionId"),
+    "海外社媒观点": (OVERSEAS_OPINION_DETAIL_URL, "overseasOpinionIdList", "overseasOpinionId"),
 }
 OPINION_DETAIL_MISSING = "未返回该 ID 的观点正文（服务端对无正文的 ID 不报错：可能是 ID 有误、超出账号数据范围，或刚发布尚无正文）"
 
@@ -416,17 +453,45 @@ def _fetch_opinion_detail_record(file_id: str, file_type: str, headers: dict) ->
     return row
 
 
+def _opinion_detail_forward_text(record: dict, translated: bool) -> str:
+    forward = record.get("forwardPost")
+    if not isinstance(forward, dict):
+        return ""
+    if translated:
+        text = remove_html_tags(forward.get("contentTranslate") or "")
+        if not text:
+            text = remove_html_tags(forward.get("content") or "")
+    else:
+        text = remove_html_tags(forward.get("content") or "")
+        if not text:
+            text = remove_html_tags(forward.get("contentTranslate") or "")
+    if not text:
+        return ""
+    author = (forward.get("accountName") or "").strip()
+    prefix = f"[转发自 {author}]\n" if author else "[转发原帖]\n"
+    return prefix + text
+
+
 def _opinion_detail_body_text(record: dict, file_type: str, download_type: Optional[str]) -> tuple[str, str]:
     """返回 (正文文本, 文件后缀)。"""
-    translated = _opinion_detail_wants_translate(download_type) and str(file_type).strip() == "外资机构观点"
+    ft = str(file_type).strip()
+    allow_translate = ft in _OPINION_DETAIL_TRANSLATE_TYPES
+    translated = _opinion_detail_wants_translate(download_type) and allow_translate
     if translated:
         text = remove_html_tags(record.get("contentTranslate") or "")
         if not text:
             text = remove_html_tags(record.get("content") or "")
     else:
         text = remove_html_tags(record.get("content") or "")
-        if not text and str(file_type).strip() == "外资机构观点":
+        if not text and allow_translate:
             text = remove_html_tags(record.get("contentTranslate") or "")
+    # 海外社媒转发帖：主评论可能为空，补上原帖正文
+    if not text and ft == "海外社媒观点":
+        text = _opinion_detail_forward_text(record, translated)
+    elif text and ft == "海外社媒观点" and record.get("originalFlag") == 0:
+        forward_text = _opinion_detail_forward_text(record, translated)
+        if forward_text:
+            text = f"{text}\n\n{forward_text}"
     if not text:
         raise RuntimeError("观点正文为空")
     ext = _opinion_detail_extension(download_type, translated)
@@ -447,9 +512,16 @@ def _save_opinion_detail_file(
     if record is None:
         record = _fetch_opinion_detail_record(file_id, file_type, headers)
     text, ext = _opinion_detail_body_text(record, file_type, download_type)
-    rec_title = remove_html_tags(record.get("title") or "") or title or str(file_id)
+    rec_title = remove_html_tags(record.get("title") or "") or title
+    if not rec_title:
+        account = (record.get("accountName") or "").strip()
+        pub = (record.get("publishTime") or "").strip()
+        rec_title = f"{account} {pub}".strip() or str(file_id)
     stem = safe_file_title({"title": rec_title, "url": ""})
-    if _opinion_detail_wants_translate(download_type) and str(file_type).strip() == "外资机构观点":
+    if (
+        _opinion_detail_wants_translate(download_type)
+        and str(file_type).strip() in _OPINION_DETAIL_TRANSLATE_TYPES
+    ):
         stem = f"{stem}_zh"
 
     path_warn = ""
@@ -906,6 +978,8 @@ def get_file(
             downgrade_note,
         )
     except Exception as e:
+        if _is_timeout_error(e):
+            return f"获取文件失败：{_format_download_timeout_error(file_type, e)}"
         return f"获取文件失败：{str(e)}"
 
 def _download_success_info(message: str) -> tuple[bool, int, bool, List[str]]:
@@ -1098,7 +1172,7 @@ def main():
         default="markdown",
         help=(
             "下载类型：A 股研报/公告等为 pdf|markdown；外资研报为 pdf|markdown|zh_pdf|zh_markdown（或 1/2/3/4）；"
-            "外资独立观点为 html|zh；财报日历仅原文件（忽略本参数）"
+            "外资独立/海外社媒/外资机构/首席观点为 txt|zh 或 html|zh；财报日历仅原文件（忽略本参数）"
         ),
     )
 

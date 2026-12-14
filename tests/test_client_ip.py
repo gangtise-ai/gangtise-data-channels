@@ -19,8 +19,26 @@ def test_resolve_client_ip_priority_and_chain():
     assert auth.resolve_client_ip({"HTTP_X_FORWARDED_FOR": "198.51.100.4, 10.1.1.1"}) == "198.51.100.4"
     assert auth.resolve_client_ip({}, remote_addr="192.0.2.10") == "192.0.2.10"
     assert auth.resolve_client_ip({"X-Forwarded-For": "unknown"}, remote_addr="192.0.2.10") == "192.0.2.10"
-    assert auth.resolve_client_ip({"x-forwarded-for": "2001:db8::1"}) == "2001:db8::1"
+    assert auth.resolve_client_ip({"x-forwarded-for": "2606:4700:4700::1111"}) == "2606:4700:4700::1111"
     assert auth.resolve_client_ip({}) == ""
+    # 网关把内网写在 XFF 最前时，跳过 10/172.16/192.168 取公网
+    assert (
+        auth.resolve_client_ip(
+            {"X-Forwarded-For": "10.195.202.22, 101.52.134.208, 10.78.20.125"}
+        )
+        == "101.52.134.208"
+    )
+    assert (
+        auth.resolve_client_ip({"X-Forwarded-For": "10.195.202.22, 10.78.20.125"})
+        == "10.195.202.22"
+    )
+    assert (
+        auth.resolve_client_ip(
+            {"X-Forwarded-For": "10.0.0.1"},
+            remote_addr="8.8.8.8",
+        )
+        == "8.8.8.8"
+    )
 
 
 def test_authorized_request_forwards_client_ip(monkeypatch):

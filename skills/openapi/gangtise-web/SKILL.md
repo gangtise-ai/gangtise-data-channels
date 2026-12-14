@@ -29,7 +29,7 @@ metadata:
 
 整体长度是可控的，调用时请不要使用 `| head -N`，输出文件地址一般在末尾。
 
-字段含义、发布日期规则和错误码见 [references/web_search.md](./references/web_search.md)。
+**调用纪律**：具体参数、枚举、默认值与返回字段以本 SKILL 已写明内容及 **[references/web_search.md](./references/web_search.md)** 为准——文档已写全，请直接信任并 Read，**不要**用 `python … --help`、空跑试错或并行乱开脚本探路。不确定时先打开 reference，再按文档拼好命令一次执行。
 
 ## 脚本
 

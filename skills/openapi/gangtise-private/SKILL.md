@@ -1,6 +1,6 @@
 ---
 name: gangtise-private
-description: 通过 Gangtise Open API 读取终端个人私有数据（个人自选股与所属租户股票池、个股投资笔记、微信群消息及附件下载、我的会议、录音速记、AI云盘等），结果可落盘 CSV/md，便于衔接 gangtise-data、gangtise-file 等技能。仅可访问当前授权用户有权查看的数据。
+description: 通过 Gangtise Open API 读取终端个人私有数据（个人自选股与所属租户股票池、个股投资笔记、微信群消息及附件下载、我的会议、录音速记、AI云盘等），主要用于管理各类个人和租户信息和文件。其中AI云盘，也可以叫个人云盘，用于持久化和管理用户和租户的各类文件。
 version: 1.9.0
 author: Gangtise
 metadata:
@@ -28,7 +28,7 @@ metadata:
 
 **与其它技能**：股票池导出的 `security_code` → `gangtise-data`；群消息为终端私有线索，与 `gangtise-file`（公开文件库）互补。
 
-调用各脚本前，请阅读 **[references](./references/)** 中的参数说明。
+**调用纪律**：具体参数、枚举、默认值与返回字段以本 SKILL 已写明内容及对应 **[references](./references/)** 为准——文档已写全，请直接信任并 Read，**不要**用 `python … --help`、空跑试错或并行乱开脚本探路。不确定时先打开对应 reference，再按文档拼好命令一次执行。
 
 整体长度是可控的，调用时请不要使用 `| head -N`，输出文件地址一般在末尾。
 

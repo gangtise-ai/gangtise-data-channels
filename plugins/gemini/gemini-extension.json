@@ -1,0 +1,15 @@
+{
+  "name": "gangtise-research",
+  "version": "1.0.0",
+  "description": "Gangtise 投研：research-mcp skills + 远程 Gangtise MCP（可选积分 hooks）",
+  "mcpServers": {
+    "gangtise": {
+      "httpUrl": "https://openapi.gangtise.com/application/mcp/",
+      "headers": {
+        "accessKey": "${GTS_ACCESS_KEY}",
+        "secretKey": "${GTS_SECRET_KEY}"
+      }
+    }
+  },
+  "contextFileName": "GEMINI.md"
+}

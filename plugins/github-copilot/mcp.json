@@ -1,0 +1,13 @@
+{
+  "$schema": "https://www.agentplugins.org/schemas/1.0.0/mcp.json",
+  "mcpServers": {
+    "gangtise": {
+      "type": "streamableHttp",
+      "url": "https://openapi.gangtise.com/application/mcp/",
+      "headers": {
+        "accessKey": "${GTS_ACCESS_KEY}",
+        "secretKey": "${GTS_SECRET_KEY}"
+      }
+    }
+  }
+}

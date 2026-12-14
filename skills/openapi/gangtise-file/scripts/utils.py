@@ -80,6 +80,7 @@ SECURITIES_SEARCH_URL = GANGTISE_REFERENCE_DOMAIN + "/securities/search"
 CHIEFS_SEARCH_URL = GANGTISE_REFERENCE_DOMAIN + "/chiefs/search"
 INSTITUTIONS_SEARCH_URL = GANGTISE_REFERENCE_DOMAIN + "/institutions/search"
 OFFICIAL_ACCOUNT_SEARCH_URL = GANGTISE_REFERENCE_DOMAIN + "/officialAccount/search"
+OVERSEAS_ACCOUNT_SEARCH_URL = GANGTISE_REFERENCE_DOMAIN + "/overseasAccount/search"
 REPORT_URL = GANGTISE_INSIGHT_DOMAIN + "/broker-report/getList"
 REPORT_DOWNLOAD_URL = GANGTISE_INSIGHT_DOMAIN + "/broker-report/download/file"
 REPORT_IMAGE_URL = GANGTISE_INSIGHT_DOMAIN + "/report-image/getList"
@@ -90,6 +91,7 @@ FOREIGN_REPORT_DOWNLOAD_URL = GANGTISE_INSIGHT_DOMAIN + "/foreign-report/downloa
 INDEPENDENT_OPINION_DOWNLOAD_URL = GANGTISE_INSIGHT_DOMAIN + "/independent-opinion/download/file"
 FOREIGN_OPINION_URL = GANGTISE_INSIGHT_DOMAIN + "/foreign-opinion/v2/getList"
 INDEPENDENT_OPINION_LIST_URL = GANGTISE_INSIGHT_DOMAIN + "/independent-opinion/getList"
+OVERSEAS_OPINION_LIST_URL = GANGTISE_INSIGHT_DOMAIN + "/overseasOpinion/getList"
 COMPANY_ANNOUNCEMENT_URL = GANGTISE_INSIGHT_DOMAIN + "/announcement/getList"
 COMPANY_ANNOUNCEMENT_DOWNLOAD_URL = GANGTISE_INSIGHT_DOMAIN + "/announcement/download/file"
 HK_ANNOUNCEMENT_LIST_URL = GANGTISE_INSIGHT_DOMAIN + "/announcement-hk/getList"
@@ -103,6 +105,7 @@ PAMIRS_SUMMARY_DOWNLOAD_URL = GANGTISE_INSIGHT_DOMAIN + "/pamirs-summary/downloa
 OPINION_URL = GANGTISE_INSIGHT_DOMAIN + "/chief-opinion/v2/getList"
 OPINION_DETAIL_URL = GANGTISE_INSIGHT_DOMAIN + "/chief-opinion/getDetail"
 FOREIGN_OPINION_DETAIL_URL = GANGTISE_INSIGHT_DOMAIN + "/foreign-opinion/getDetail"
+OVERSEAS_OPINION_DETAIL_URL = GANGTISE_INSIGHT_DOMAIN + "/overseasOpinion/getDetail"
 OFFICIAL_ACCOUNT_LIST_URL = GANGTISE_INSIGHT_DOMAIN + "/officialAccount/getList"
 OFFICIAL_ACCOUNT_DOWNLOAD_URL = GANGTISE_INSIGHT_DOMAIN + "/officialAccount/download/file"
 ROADSHOW_LIST_URL = GANGTISE_INSIGHT_DOMAIN + "/schedule/roadshow/getList"
@@ -518,6 +521,18 @@ REGIONS_MAP = {
     "拉丁美洲": "latAm",
     "大洋洲": "oce",
     "非洲": "af",
+}
+
+# 海外社媒观点列表可选地区（regionCategory 子集）
+OVERSEAS_OPINION_REGIONS_MAP = {
+    "中国": "cn",
+    "中国香港": "cnHk",
+    "中国台湾": "cnTw",
+    "美国": "us",
+    "日本": "jp",
+    "韩国": "kr",
+    "英国": "uk",
+    "全球": "gl",
 }
 
 INSTITUTIONS_MAP = {
@@ -1515,6 +1530,35 @@ def _unique_result_path(process_dir: str, module_name: str, extension: str) -> s
             return path
     raise RuntimeError("结果文件无法写入，请稍后重试")
 
+def _sort_files_by_time(data: list) -> list:
+    """按发布日期倒序，超过 90 天的条目标注距今天数。"""
+    today = datetime.datetime.now().date()
+
+    def _parsed(item: dict):
+        raw = str(item.get("文件时间") or "").strip()
+        match = re.search(r"(\d{4})[-/](\d{1,2})[-/](\d{1,2})", raw)
+        if not match:
+            return None
+        try:
+            return datetime.date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+        except ValueError:
+            return None
+
+    decorated = []
+    for item in data:
+        if isinstance(item, dict):
+            day = _parsed(item)
+            if day is not None:
+                age = (today - day).days
+                if age > 90:
+                    item["陈旧"] = f"距今{age}天"
+            decorated.append((day or datetime.date.min, item))
+        else:
+            decorated.append((datetime.date.min, item))
+    decorated.sort(key=lambda pair: pair[0], reverse=True)
+    return [item for _, item in decorated]
+
+
 def format_response(response: dict, method_name: str, output_dir: Optional[str] = None, additional_message: str = ""):
     should_save = bool(output_dir) or GTS_SAVE_FILE
     points_note = apply_consumed_points(response)
@@ -1550,7 +1594,7 @@ def format_response(response: dict, method_name: str, output_dir: Optional[str] 
         "pamirs_summary": "帕米尔专家纪要",
         "calendar": "投研日程",
         "foreign_report": "外资研报",
-        "foreign_opinion": "外资/独立观点",
+        "foreign_opinion": "外资/独立/社媒观点",
         "official_account": "公众号资讯",
         "management_discuss": "管理层讨论与分析",
         "qa": "投资者问答",
@@ -1560,7 +1604,8 @@ def format_response(response: dict, method_name: str, output_dir: Optional[str] 
             module_name = item["module"]
             data = item["data"]
             if module_name != "security" and isinstance(data, list):
-                data = _dedupe_file_data(data)
+                data = _sort_files_by_time(_dedupe_file_data(data))
+                item["data"] = data
 
             if module_name == "security":
                 data = pd.DataFrame(data)

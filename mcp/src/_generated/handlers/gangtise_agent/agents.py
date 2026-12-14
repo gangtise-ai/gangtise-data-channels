@@ -791,6 +791,8 @@ def main():
         types=_normalize_list(args.type),
         output_dir=args.output_dir,
     )
+    stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
+    print(f"生成日期：{stamp}\n状态：第三方底稿。可能过时，需用近期公告核对。")
     print(out)
 
 

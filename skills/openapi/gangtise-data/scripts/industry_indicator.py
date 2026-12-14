@@ -369,6 +369,24 @@ def _default_dates(
     return start_date, end_date
 
 
+# 概念词在指标库里经常没有条目，检索前换成指标名。
+INDICATOR_ALIASES = {
+    "铜价": "LME铜",
+    "伦铜": "LME铜",
+    "沪铜": "沪铜主力",
+    "金价": "伦敦金",
+    "油价": "布伦特原油",
+    "原油": "布伦特原油",
+    "硅料价格": "多晶硅",
+    "硅料": "多晶硅",
+}
+
+
+def _expand_indicator_keyword(keyword: str) -> str:
+    text = (keyword or "").strip()
+    return INDICATOR_ALIASES.get(text, text)
+
+
 def industry_indicator_search(
     keyword: str,
     limit: int = SEARCH_DEFAULT_LIMIT,
@@ -386,11 +404,13 @@ def industry_indicator_search(
             },
             "industry_indicator", output_dir=output_dir)
 
-    kw = (keyword or "").strip()
+    raw_kw = (keyword or "").strip()
+    kw = _expand_indicator_keyword(raw_kw)
     if not kw:
         return format_response(
             {"state": "error", "message": "keyword 不能为空", "data": [], "usage": usage},
             "industry_indicator", output_dir=output_dir)
+    alias_note = f"（由「{raw_kw}」改查「{kw}」）" if kw != raw_kw else ""
 
     headers = get_authorization_headers()
     items, err = _search_indicators(headers, kw, limit)
@@ -402,7 +422,7 @@ def industry_indicator_search(
         return format_response(
             {
                 "state": "error",
-                "message": f"未找到与「{kw}」相关的行业指标",
+                "message": f"状态：数据不覆盖。未找到与「{kw}」相关的行业指标{alias_note}",
                 "data": [],
                 "usage": usage,
             },
@@ -417,7 +437,7 @@ def industry_indicator_search(
             "footer": INDICATORS_FILE_HINT if append_file_hint else None,
         }
     ]
-    msg = f"已检索到 {len(meta_df)} 条与「{kw}」相关的行业指标"
+    msg = f"已检索到 {len(meta_df)} 条与「{kw}」相关的行业指标{alias_note}"
     return format_response(
         {
             "state": "success",

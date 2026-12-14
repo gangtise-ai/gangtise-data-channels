@@ -246,6 +246,10 @@ def _prepare_field_list(
             for dep in margin_deps[key]:
                 _append_unique(api_fields, dep, seen_api)
 
+    # 指定科目时仍带回币种/单位，避免输出裁列后丢失数值口径
+    for meta in ("currency", "unit"):
+        _append_unique(api_fields, meta, seen_api)
+
     return api_fields, margins_needed, requested_en
 
 
@@ -289,7 +293,16 @@ def _apply_computed_income_margins(
     return out
 
 
-_OUTPUT_META_COLS = ("security_abbr", "security_code", "date")
+# 指定 --field-list 时始终保留：身份列 + 币种/单位（中英文列名均兼容）
+_OUTPUT_META_COLS = (
+    "security_abbr",
+    "security_code",
+    "date",
+    "币种",
+    "单位",
+    "currency",
+    "unit",
+)
 
 
 def _output_column_for_field(en: str, field_map: dict, df: pd.DataFrame) -> Optional[str]:
@@ -667,7 +680,7 @@ def _format_financial_output_table(
     for col in list(data.columns):
         if col in col_map:
             data.rename(columns={col: col_map[col]}, inplace=True)
-    front = ["security_abbr", "security_code", "date"]
+    front = list(_OUTPUT_META_COLS)
     columns = [c for c in front if c in data.columns] + [
         c for c in data.columns if c not in front
     ]
@@ -947,7 +960,10 @@ def financial_data(
         )
 
     if not a_frames and not hk_frames and not us_frames:
-        err_msg = f"未找到{table_label}数据"
+        err_msg = (
+            f"状态：数据不覆盖。未找到{table_label}数据。"
+            "先核对证券代码、报告期和 -t；代码与期间都对仍为空，就是该市场或该期没有这条数据，不要改写字段名反复重试。"
+        )
         if skip_note:
             err_msg = f"{skip_note}；{err_msg}"
         return format_response(
@@ -988,7 +1004,11 @@ def financial_data(
             output_blocks.append((_apply_security_abbr_from_map(data_us, abbr_map), "us"))
 
     if not output_blocks:
-        err_msg = f"过滤空值后无{table_label}数据"
+        err_msg = (
+            f"状态：查询写法问题。过滤空值后无{table_label}数据。"
+            "若科目名是空的小计行（如“经营活动产生的现金流量”），改用带“净额”的科目；"
+            "不要把顿号当成多个科目。若科目名正确仍为空，状态是数据不覆盖，换报告期或放宽日期，而不是把同一查询再打一遍。"
+        )
         if skip_note:
             err_msg = f"{skip_note}；{err_msg}"
         return format_response(
@@ -1087,7 +1107,8 @@ def main():
 
     fl: Optional[List[str]] = None
     if args.field_list:
-        fl = [x.strip() for x in args.field_list.replace("，", ",").replace("、", ",").split(",") if x.strip()]
+        # 科目名里的顿号是名称的一部分（如“其中：……、……”），只按逗号切开。
+        fl = [x.strip() for x in args.field_list.replace("，", ",").split(",") if x.strip()]
     common_map = {
         "收入": "营业收入",
         "成本": "营业成本",

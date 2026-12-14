@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 import sys
 import time
@@ -21,7 +22,7 @@ import os
 import stat
 import threading
 from contextvars import ContextVar, Token
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Iterator, Optional, Tuple
 
 import requests
 
@@ -161,35 +162,75 @@ def _ip_missing(value: Optional[str]) -> bool:
     return not text or text.lower() == "unknown"
 
 
-def _first_usable_ip(value: str) -> str:
-    """多段转发链取第一个非 unknown。单段 IPv6 长度也会超过 15，拆逗号后仍是它自己。"""
-    text = value.strip()
-    if len(text) <= 15 and "," not in text:
-        return text
+def _iter_forwarded_ips(value: str) -> Iterator[str]:
+    """拆分转发链；保留单段 IPv6（长度可超过 15）。"""
+    text = (value or "").strip()
+    if not text:
+        return
+    if "," not in text:
+        yield text
+        return
     for part in text.split(","):
         part = part.strip()
         if part and part.lower() != "unknown":
-            return part
+            yield part
+
+
+def _first_usable_ip(value: str) -> str:
+    """多段转发链取第一个非 unknown。"""
+    for part in _iter_forwarded_ips(value):
+        return part
     return ""
+
+
+def _is_private_or_local_ip(value: str) -> bool:
+    """跳过内网/本地地址（RFC1918、loopback、link-local、IPv6 ULA 等）。"""
+    text = (value or "").strip()
+    if not text:
+        return True
+    try:
+        addr = ipaddress.ip_address(text)
+    except ValueError:
+        return True
+    return bool(addr.is_private or addr.is_loopback or addr.is_link_local)
 
 
 def resolve_client_ip(headers: Dict[str, str], remote_addr: Optional[str] = None) -> str:
     """从入站头解析客户端 IP。
 
-    优先级与下游 Java ``getIpAddress`` 一致：
-    X-Forwarded-For、Proxy-Client-IP、WL-Proxy-Client-IP、
-    HTTP_CLIENT_IP、HTTP_X_FORWARDED_FOR，最后才是连接对端。
+    优先级：X-Forwarded-For → Proxy-Client-IP → WL-Proxy-Client-IP →
+    HTTP_CLIENT_IP → HTTP_X_FORWARDED_FOR → 连接对端。
+    同一优先级内跳过内网/本地地址，取第一个公网 IP；若全是内网再回退到
+    该链上第一个可用地址（纯内网调用不至于拿空）。
     ``headers`` 的 key 大小写不敏感。
     """
     lowered = {str(k).lower(): v for k, v in (headers or {}).items()}
+    private_fallback = ""
+
+    def _consider(raw: str) -> str:
+        nonlocal private_fallback
+        for ip in _iter_forwarded_ips(raw):
+            if _ip_missing(ip):
+                continue
+            if not _is_private_or_local_ip(ip):
+                return ip
+            if not private_fallback:
+                private_fallback = ip
+        return ""
+
     for name in _CLIENT_IP_HEADER_NAMES:
         raw = lowered.get(name)
         if _ip_missing(None if raw is None else str(raw)):
             continue
-        ip = _first_usable_ip(str(raw))
-        if not _ip_missing(ip):
+        ip = _consider(str(raw))
+        if ip:
             return ip
+
     remote = (remote_addr or "").strip()
+    if not _ip_missing(remote) and not _is_private_or_local_ip(remote):
+        return remote
+    if private_fallback:
+        return private_fallback
     if not _ip_missing(remote):
         return remote
     return ""

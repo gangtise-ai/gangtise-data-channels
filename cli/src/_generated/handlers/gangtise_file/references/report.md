@@ -18,7 +18,7 @@
 | `--institutions` | 否 | 机构名称，逗号分隔；可选值见枚举脚本。 |
 | `--industries` | 否 | 行业名称，逗号分隔；可选值见枚举脚本。 |
 | `--source-types` | 否 | 来源类型，逗号分隔；可选值：`研报`、`公众号`。 |
-| `--category-list` | 否 | 研报类别，逗号分隔。英文 code 或中文均可，如 `industry,company` 或 `行业研究,公司研究`（完整列表见 `report.py --help`）。 |
+| `--category-list` | 否 | 研报类别，逗号分隔。英文：`macro`/`strategy`/`industry`/`company`/`bond`/`quant`/`morningNotes`/`fund`/`forex`/`futures`/`options`/`warrants`/`market`/`wealthManagement`/`other`；或中文：宏观研究/策略研究/行业研究/公司研究/债券研究/金融工程/晨会研究/基金研究/外汇研究/期货研究/期权研究/权证研究/市场研究/理财研究/其他报告。 |
 | `--llm-tag-list` | 否 | 语义标签，逗号分隔。英文：`inDepth`/`earningsReview`/`industryStrategy`；或中文：`深度报告`/`业绩点评`/`行业策略`。 |
 | `--search-type` | 否 | 搜索类型：`1` 标题搜索（默认），`2` 全文搜索。标题无结果时会自动尝试全文。 |
 | `--rank-type` | 否 | 排序方式：`1` 综合排序（默认），`2` 时间倒序。 |

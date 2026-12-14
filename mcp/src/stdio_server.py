@@ -29,8 +29,20 @@ from job_result import TOOL_NAME as GET_JOB_RESULT_TOOL, try_call_infra_tool
 from tool_errors import tool_error
 
 SERVER_NAME = "gangtise-mcp"
-SERVER_VERSION = "0.1.0"
+try:
+    from release_meta import release_meta
+
+    SERVER_VERSION = str(release_meta().get("mcp_version") or "0.1.0")
+except Exception:
+    SERVER_VERSION = "0.1.0"
 server = Server(SERVER_NAME)
+
+try:
+    from skill_catalog_surface import register_skill_catalog_surface
+
+    register_skill_catalog_surface(server)
+except Exception as exc:  # pragma: no cover - 启动时降级，不影响 tools
+    print(f"[gangtise-mcp] skill catalog surface 未注册: {exc}", file=sys.stderr)
 
 
 def _auth_missing_message() -> str:

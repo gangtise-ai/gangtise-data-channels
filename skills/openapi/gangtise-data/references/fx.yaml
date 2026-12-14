@@ -1,0 +1,35 @@
+name: fx
+title: FX
+description: 公开汇率查询与折算（Frankfurter；无网回退本地 snapshot）。约定 1 from = rate to；跨币种市值/营收对比禁止凭记忆汇率。
+parameters:
+  pairs:
+    type: string
+    description: 货币对，逗号分隔，如 HKD/CNY,USD/CNY,USD/HKD（可与 from_ccy/to_ccy 并用）
+  from_ccy:
+    type: string
+    description: 源币种，如 HKD / USD / CNY
+  to_ccy:
+    type: string
+    description: 目标币种，如 CNY
+  amount:
+    type: number
+    description: 按汇率折算的金额（from 币种）；不传则只返回汇率
+  on_date:
+    type: string
+    description: 报价日 YYYY-MM-DD；默认 latest（周末/假日由 API 回退到最近有报价日）
+  prefer_live:
+    type: boolean
+    description: 是否优先在线取数；false 等同 --snapshot-only。默认 true
+    default: true
+  allow_snapshot:
+    type: boolean
+    description: 在线失败时是否回退本地 snapshot；false 等同 --no-snapshot。默认 true
+    default: true
+  refresh:
+    type: boolean
+    description: 在线拉取主流货币并写入 assets/fx_snapshots/。默认 false
+    default: false
+  check_only:
+    type: boolean
+    description: 只探测 api.frankfurter.dev 是否可达，不取汇率。默认 false
+    default: false

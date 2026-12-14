@@ -369,6 +369,13 @@ def format_response(response: dict, method_name: str, output_dir: Optional[str] 
         return failure_result(response)
     if return_message.endswith("---\n\n"):
         return_message = return_message[:-6].strip()
+    fetched = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+    env = response.get("envelope") if isinstance(response.get("envelope"), dict) else {}
+    header_lines = [f"取数时间：{fetched}", "状态：成功"]
+    for key, label in (("as_of", "数据截至"), ("unit", "单位"), ("caliber", "口径"), ("source", "来源")):
+        if env.get(key):
+            header_lines.append(f"{label}：{env[key]}")
+    return_message = "\n".join(header_lines) + "\n\n" + return_message
     return success_result(return_message, response)
 
 def parse_str_list(raw) -> List[str]:

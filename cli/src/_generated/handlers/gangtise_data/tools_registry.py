@@ -7,6 +7,7 @@ from .constituents import constituents_data as constituents
 from .earning_forecast import earning_forecast_data as earning_forecast
 from .financial import financial_data as financial
 from .fund_flow import fund_flow_data as fund_flow
+from .fx import fx_data as fx
 from .industry_indicator import industry_indicator_data as industry_indicator
 from .main_business import main_business_data as main_business
 from .quote import quote_data as quote
@@ -22,6 +23,7 @@ TOOL_HANDLERS = {
     "earning_forecast": earning_forecast,
     "financial": financial,
     "fund_flow": fund_flow,
+    "fx": fx,
     "industry_indicator": industry_indicator,
     "main_business": main_business,
     "quote": quote,

@@ -1,0 +1,36 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${COPILOT_PLUGIN_ROOT}/hooks/update_check.sh\""
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "mcp__.*|stock_one_pager|quote|opinion|report|hot_topic|financial|security",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${COPILOT_PLUGIN_ROOT}/hooks/credit_warn.sh\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__.*|stock_one_pager|quote|opinion|report|hot_topic|financial|security",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${COPILOT_PLUGIN_ROOT}/hooks/credit_warn.sh\""
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -38,6 +38,34 @@ from .utils import (
     gangtise_workspace_path)
 from gangtise_core.auth import authorized_request, get_authorization_headers
 
+# 外资研报 download/file 常需服务端现取/现译，默认 300s 易 ReadTimeout。
+DOWNLOAD_CONNECT_TIMEOUT = 30
+DOWNLOAD_READ_TIMEOUT = 300
+FOREIGN_REPORT_READ_TIMEOUT = 600
+
+
+def _download_timeout(file_type: str):
+    """(connect, read)：外资研报读超时更长，其余保持 300。"""
+    read = FOREIGN_REPORT_READ_TIMEOUT if str(file_type or "").strip() == "外资研报" else DOWNLOAD_READ_TIMEOUT
+    return (DOWNLOAD_CONNECT_TIMEOUT, read)
+
+
+def _format_download_timeout_error(file_type: str, exc: BaseException) -> str:
+    if str(file_type or "").strip() == "外资研报":
+        return (
+            f"下载超时（已等待约 {FOREIGN_REPORT_READ_TIMEOUT} 秒仍无数据）。"
+            "可稍后重试；优先用 pdf 原文，zh_pdf/zh_markdown 可能更慢。"
+        )
+    return str(exc)
+
+
+def _is_timeout_error(exc: BaseException) -> bool:
+    if isinstance(exc, (requests.Timeout, requests.exceptions.Timeout)):
+        return True
+    name = type(exc).__name__
+    return "Timeout" in name or "timed out" in str(exc).lower()
+
+
 def _normalize_download_type(download_type: Optional[str]) -> str:
     return (download_type or "markdown").strip().lower()
 
@@ -98,10 +126,13 @@ def _request_download(file_id: str, file_type: str, download_type: str, headers:
         },
         "港股公告": {"announcementId": str(file_id).split("-")[0]},
     }
+    timeout = _download_timeout(file_type)
     if file_type in url_map:
         if _uses_download_file_type(file_type) and download_type not in download_type_map:
             raise ValueError(f"不支持的下载类型: {download_type}")
-        resp = authorized_request("GET", url_map[file_type], headers=headers, params=params_map[file_type], timeout=300)
+        resp = authorized_request(
+            "GET", url_map[file_type], headers=headers, params=params_map[file_type], timeout=timeout
+        )
         if resp.status_code != 404 or file_type not in FILE_TYPE_MAP:
             return resp
 
@@ -109,7 +140,7 @@ def _request_download(file_id: str, file_type: str, download_type: str, headers:
         "sourceId": file_id,
         "resourceType": FILE_TYPE_MAP[file_type],
     }
-    return authorized_request("GET", FILE_URL, headers=headers, params=params, timeout=300)
+    return authorized_request("GET", FILE_URL, headers=headers, params=params, timeout=timeout)
 
 
 def safe_file_title(file_item):
@@ -332,6 +363,8 @@ def get_file(
             f.write(response.content)
         return return_message + downgrade_note
     except Exception as e:
+        if _is_timeout_error(e):
+            return f"获取文件失败：{_format_download_timeout_error(file_type, e)}"
         return f"获取文件失败：{str(e)}"
 
 def download_files(files: List[dict], method_name: str, output_dir: Optional[str] = None, download_types: Optional[List[str]] = None):

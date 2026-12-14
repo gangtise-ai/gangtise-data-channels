@@ -479,7 +479,7 @@ requires-dist = [
 
 [[package]]
 name = "gangtise-mcp"
-version = "0.1.0"
+version = "2.1.10"
 source = { editable = "mcp" }
 dependencies = [
     { name = "cryptography" },

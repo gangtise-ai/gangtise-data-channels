@@ -20,10 +20,12 @@ ARG INSTALL_OBS=
 ARG PIP_INDEX_URL=
 ARG PIP_EXTRA_INDEX_URL=
 ARG PIP_TRUSTED_HOST=
+ARG GANGTISE_MCP_VERSION=2.1.10
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    GANGTISE_MCP_VERSION=${GANGTISE_MCP_VERSION} \
     MCP_TRANSPORT=http \
     MCP_HOST=0.0.0.0 \
     MCP_PORT=8000 \
@@ -52,6 +54,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 COPY mcp/entrypoint.sh /entrypoint.sh
 COPY mcp /app/mcp
+# 插件/skill 版本清单（Resources + /health）；发版前先跑 package_plugins.py --sync-version-only
+COPY plugins/shared/version.json /opt/mcp/version.json
+
+ENV GANGTISE_VERSION_JSON=/opt/mcp/version.json
 
 RUN set -eux; \
     PIP_OPTS=""; \

@@ -1,0 +1,66 @@
+{
+  "snapshot_id": "20261204",
+  "as_of": "2026-12-04",
+  "quote_date": "2026-12-03",
+  "source": "https://api.frankfurter.dev/v1",
+  "provider": "Frankfurter (ECB reference)",
+  "convention": "1 <base> = rates[ccy] <ccy>",
+  "refreshed_at": "2026-12-04T11:10:36",
+  "network_note": "Live fetch requires outbound access to api.frankfurter.dev; containers may only whitelist openapi.gangtise.com.",
+  "bases": {
+    "USD": {
+      "AUD": 1.5113,
+      "CNY": 6.6587,
+      "EUR": 0.92362,
+      "GBP": 0.7703,
+      "HKD": 7.8329,
+      "JPY": 160.35,
+      "SGD": 1.2937
+    },
+    "CNY": {
+      "AUD": 0.22697,
+      "EUR": 0.13871,
+      "GBP": 0.11568,
+      "HKD": 1.1763,
+      "JPY": 24.081,
+      "SGD": 0.19429,
+      "USD": 0.15018
+    },
+    "HKD": {
+      "AUD": 0.19294,
+      "CNY": 0.85009,
+      "EUR": 0.11791,
+      "GBP": 0.098341,
+      "JPY": 20.471,
+      "SGD": 0.16516,
+      "USD": 0.12767
+    },
+    "EUR": {
+      "AUD": 1.6363,
+      "CNY": 7.2094,
+      "GBP": 0.834,
+      "HKD": 8.4807,
+      "JPY": 173.61,
+      "SGD": 1.4007,
+      "USD": 1.0827
+    },
+    "JPY": {
+      "AUD": 0.0094251,
+      "CNY": 0.041526,
+      "EUR": 0.00576,
+      "GBP": 0.0048039,
+      "HKD": 0.048849,
+      "SGD": 0.0080681,
+      "USD": 0.0062364
+    },
+    "GBP": {
+      "AUD": 1.962,
+      "CNY": 8.6444,
+      "EUR": 1.199,
+      "HKD": 10.1687,
+      "JPY": 208.17,
+      "SGD": 1.6795,
+      "USD": 1.2982
+    }
+  }
+}

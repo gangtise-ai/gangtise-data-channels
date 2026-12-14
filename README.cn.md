@@ -181,6 +181,15 @@ uv run gangtise list
 
 English：[README.md](README.md)。
 
+## 多平台插件
+
+依赖本 MCP 的投研 Skill（非整段做成 MCP tool）见 [`plugins/PLATFORM.md`](plugins/PLATFORM.md)。生成：
+
+```bash
+python3 scripts/build_research_mcp.py
+python3 scripts/package_plugins.py
+```
+
 ## 许可证
 
 [MIT](LICENSE) © 2026 Gangtise

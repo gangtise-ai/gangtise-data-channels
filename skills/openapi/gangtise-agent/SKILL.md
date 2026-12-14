@@ -32,6 +32,8 @@ metadata:
 
 整体长度是可控的，调用时请不要使用 `| head -N`，输出文件地址一般在末尾。
 
+**调用纪律**：具体参数、枚举与默认值以本 SKILL 下方参数表/示例及对应 **[references](./references/)** 为准——文档已写全，请直接信任并 Read，**不要**用 `python … --help`、空跑试错或并行乱开脚本探路。不确定时先打开对应 reference，再按文档拼好命令一次执行。
+
 ## 统一脚本
 
 `scripts/agents.py`

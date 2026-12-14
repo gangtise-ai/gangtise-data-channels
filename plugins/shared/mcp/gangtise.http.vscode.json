@@ -1,0 +1,12 @@
+{
+  "servers": {
+    "gangtise": {
+      "type": "http",
+      "url": "https://openapi.gangtise.com/application/mcp/",
+      "headers": {
+        "accessKey": "YOUR_ACCESS_KEY",
+        "secretKey": "YOUR_SECRET_KEY"
+      }
+    }
+  }
+}

@@ -31,7 +31,7 @@ SKILLS_ROOT = ROOT / "skills"
 DEFAULT_DEST = Path.home() / ".hermes/docker-utils/shared/skills"
 
 # 解析同名 skill 时的优先级（一般不会撞名）
-CATEGORIES: Sequence[str] = ("openapi", "system", "tools", "research", "others")
+CATEGORIES: Sequence[str] = ("openapi", "system", "tools", "research", "research-mcp", "others")
 
 # 未指定 --skills 时，除目标已有目录外，始终同步这些分类（即使目标里还没有）
 ALWAYS_SYNC_CATEGORIES: Sequence[str] = ("system",)

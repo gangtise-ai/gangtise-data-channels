@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "gangtise-mcp": {
+      "type": "streamableHttp",
+      "url": "https://openapi.gangtise.com/application/mcp/",
+      "headers": {
+        "accessKey": "你的 Access Key",
+        "secretKey": "你的 Secret Key"
+      }
+    }
+  }
+}

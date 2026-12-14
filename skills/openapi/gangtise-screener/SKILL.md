@@ -15,6 +15,8 @@ metadata:
 
 整体长度是可控的，调用时请不要使用 `| head -N`，输出文件地址一般在末尾。
 
+**调用纪律**：具体参数、口径、范围解析与排错以本 SKILL 已写明内容及 **[references](./references/)**（`universe.md` / `indicator.md` / `troubleshooting.md` / `screener.md`）为准——文档已写全，请直接信任并 Read，**不要**用 `python … --help`、空跑试错或并行乱开脚本探路。不确定时先打开对应 reference，再按文档拼好命令一次执行。
+
 ## 推荐调用（自动串联）
 
 参考 `gangtise-data` 的 `company_indicator.py`：传入范围说法 + 指标说法 + 表达式，脚本自动完成剥壳 → 搜板块/证券 → 解析指标 → 补 `tradeDate`/`reportDate`/`scale` → 选股。

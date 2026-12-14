@@ -13,7 +13,7 @@ metadata:
 
 ## 概览
 
-该技能会查询 Gangtise 文件中心，检索多种文档类型，例如研究报告、研报图片、投资者问答、外资研报、外资机构/独立观点、公司公告、会议纪要、帕米尔专家纪要、首席观点、公众号资讯与投研日程（路演、调研、线下策略会、论坛、财报日历）等。它会返回文件 ID，并附带关键元数据与简短摘要；这些命中结果基于检索匹配与字段归纳，强调专业性、准确性与覆盖全面，同时提供按“类型 + ID”下载完整文件的方法。注意：由于 API 限制，大多数结果最多限制为 100 条；多数情况下建议将结果数量限制在 10 条以内。
+该技能会查询 Gangtise 文件中心，检索多种文档类型，例如研究报告、研报图片、投资者问答、外资研报、外资机构/独立/海外社媒观点、公司公告、会议纪要、帕米尔专家纪要、首席观点、公众号资讯与投研日程（路演、调研、线下策略会、论坛、财报日历）等。它会返回文件 ID，并附带关键元数据与简短摘要；这些命中结果基于检索匹配与字段归纳，强调专业性、准确性与覆盖全面，同时提供按“类型 + ID”下载完整文件的方法。注意：由于 API 限制，大多数结果最多限制为 100 条；多数情况下建议将结果数量限制在 10 条以内。
 
 使用场景：
 - 你需要按**类型、日期、证券或其他元数据**来定位、筛选或整理文档。
@@ -29,12 +29,12 @@ metadata:
 
 各文档类型的**主脚本**用于执行检索并返回文件列表；部分参数提供**枚举值脚本**（如行业、机构等），调用前可先执行对应脚本获取可选值。**无枚举值接口的参数**（如关键词、日期等）会由后端**智能匹配**，直接传入用户意图相关文本即可。
 
-多数检索脚本具有 `-d` / `--download`，用于在检索后自动下载对应文件至本地；**首席观点**与**外资机构观点**通过详情接口拉取正文并保存为 txt/md，**外资独立观点**下载 HTML。一般仅在用户明确要求下载时使用 `-d`。
+多数检索脚本具有 `-d` / `--download`，用于在检索后自动下载对应文件至本地；**首席观点**、**外资机构观点**与**海外社媒观点**通过详情接口拉取正文并保存为 txt/md，**外资独立观点**下载 HTML。一般仅在用户明确要求下载时使用 `-d`。
 
 多数脚本都具有 `-dt` / `--download-types` 参数，用于指定下载的文件类型，逗号分隔，可选值：
   - announcement: pdf, markdown
   - foreign_report: pdf, markdown, zh_pdf, zh_markdown
-  - foreign_opinion: institution 用 txt / zh；independent 用 html / html_zh
+  - foreign_opinion: institution/social 用 txt / zh；independent 用 html / html_zh
   - opinion: txt, md
   - official_account: txt, html
   - pamirs_summary: original, html
@@ -46,7 +46,7 @@ metadata:
 
 整体长度是可控的，调用时请不要使用 `| head -N`，输出文件地址一般在末尾。
 
-调用对应脚本前，请先查看对应脚本的调用指导文档，了解更多参数的含义和使用方法。
+**调用纪律**：具体参数、枚举、默认值与返回字段以本 SKILL 已写明内容及对应 **[references](./references/)** 为准——文档已写全，请直接信任并 Read，**不要**用 `python … --help`、空跑试错或并行乱开脚本探路。不确定时先打开对应 reference，再按文档拼好命令一次执行。
 
 ### 1. 从研究报告检索
 
@@ -122,9 +122,9 @@ python3 scripts/opinion.py -k 安孚科技 -l 5 -d -dt txt
 
 券商枚举值可通过 `scripts/get_institutions.py` 获取；首席分析师枚举值可通过 `scripts/get_chiefs.py` 获取。研究方向名称（宏观、策略、固收、金工、海外等）见 `scripts/utils.py` 中 `RESEARCH_AREA_MAP`。详见 [首席观点调用指导](./references/opinion.md)。
 
-### 4. 外资机构观点 / 外资独立观点
+### 4. 外资机构观点 / 外资独立观点 / 海外社媒观点
 
-`--source institution`（默认）检索外资券商观点列表（摘要 brief），`-d` 通过 `getDetail` 下载正文（`txt` / `zh`）；`--source independent` 检索海外独立分析师观点，`-d` 下载原文或中文翻译 **HTML**。
+`--source institution`（默认）检索外资券商观点列表（摘要 brief），`-d` 通过 `getDetail` 下载正文（`txt` / `zh`）；`--source independent` 检索海外独立分析师观点，`-d` 下载原文或中文翻译 **HTML**；`--source social` 检索海外社媒名人/机构观点（如 Fox、Elon Musk），`--accounts` 传名称时唯一匹配自动解析为 `accountId`，`-d` 同样走 `getDetail` 下载正文。
 
 示例（机构观点 + 下载正文）：
 
@@ -138,7 +138,13 @@ python3 scripts/foreign_opinion.py --source institution -k 腾讯 -l 3 -d -dt tx
 python3 scripts/foreign_opinion.py --source independent -k 肿瘤 -sd 2026-01-01 -ed 2026-05-31 -d -dt html,zh
 ```
 
-详见 [外资/独立观点调用指导](./references/foreign_opinion.md)。
+示例（海外社媒观点 + 账号名自动串联）：
+
+```bash
+python3 scripts/foreign_opinion.py --source social --accounts "Elon Musk" -k AI -l 10
+```
+
+详见 [外资/独立/社媒观点调用指导](./references/foreign_opinion.md)。
 
 ### 5. 从会议纪要检索
 

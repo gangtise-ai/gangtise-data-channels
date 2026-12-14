@@ -27,9 +27,12 @@ from .utils import (  # noqa: E402
     get_headers_extra,
     FOREIGN_OPINION_URL,
     INDEPENDENT_OPINION_LIST_URL,
+    OVERSEAS_OPINION_LIST_URL,
+    OVERSEAS_ACCOUNT_SEARCH_URL,  # noqa: F401  — tool_url_deps 扫描依赖
     FILE_DEFAULT_LIMIT,
     INDUSTRIES_MAP,
     REGIONS_MAP,
+    OVERSEAS_OPINION_REGIONS_MAP,
     format_response,
     match_best,
     remove_html_tags,
@@ -48,7 +51,37 @@ from .search_institution import (
     USAGE_PARAM_BROKER_LIST,
     resolve_institution_tokens,
 )
+from .search_overseas_account import resolve_overseas_account_tokens
 from .gts_auth import authorized_request, get_authorization_headers
+
+SOURCE_INSTITUTION = "institution"
+SOURCE_INDEPENDENT = "independent"
+SOURCE_SOCIAL = "social"
+SOURCE_ALIASES = {
+    "institution": SOURCE_INSTITUTION,
+    "foreign": SOURCE_INSTITUTION,
+    "broker": SOURCE_INSTITUTION,
+    "外资机构观点": SOURCE_INSTITUTION,
+    "机构观点": SOURCE_INSTITUTION,
+    "independent": SOURCE_INDEPENDENT,
+    "外资独立观点": SOURCE_INDEPENDENT,
+    "独立观点": SOURCE_INDEPENDENT,
+    "social": SOURCE_SOCIAL,
+    "overseas": SOURCE_SOCIAL,
+    "social_media": SOURCE_SOCIAL,
+    "海外社媒观点": SOURCE_SOCIAL,
+    "社媒观点": SOURCE_SOCIAL,
+    "海外观点": SOURCE_SOCIAL,
+}
+
+SOCIAL_CATEGORY_LABEL = {
+    "opinion": "观点分析",
+    "news": "新闻资讯",
+    "dataAnalysis": "数据分析",
+    "promotion": "品牌宣传",
+}
+SOCIAL_CATEGORY_CODE_MAP = {v: k for k, v in SOCIAL_CATEGORY_LABEL.items()}
+SOCIAL_CATEGORY_CODES = frozenset(SOCIAL_CATEGORY_LABEL.keys())
 
 
 def _normalize_api_time(s: Optional[str], end_of_day: bool) -> Optional[str]:
@@ -178,6 +211,86 @@ def _format_independent_items(rows: List[dict]) -> List[dict]:
     return out
 
 
+def _category_display_list(categories: object) -> str:
+    if not isinstance(categories, list):
+        return ""
+    parts: List[str] = []
+    for c in categories:
+        code = str(c or "").strip()
+        if not code:
+            continue
+        parts.append(SOCIAL_CATEGORY_LABEL.get(code, code))
+    return "、".join(parts)
+
+
+def _region_display_list(regions: object) -> str:
+    parts: List[str] = []
+    if not isinstance(regions, list):
+        return ""
+    for reg in regions:
+        if not isinstance(reg, dict):
+            continue
+        rn = (reg.get("regionName") or "").strip()
+        rc = (reg.get("regionCode") or "").strip()
+        seg = f"{rn}({rc})" if rn and rc else (rn or rc)
+        if seg:
+            parts.append(seg)
+    return "、".join(parts)
+
+
+def _format_social_items(rows: List[dict]) -> List[dict]:
+    out: List[dict] = []
+    for it in rows:
+        account_name = (it.get("accountName") or "").strip()
+        account_id = (it.get("accountId") or "").strip()
+        account_display = (
+            f"{account_name}({account_id})" if account_name and account_id else (account_name or account_id)
+        )
+        pub = (it.get("publishTime") or "") or ""
+        brief = remove_html_tags(it.get("brief") or "")
+        brief_tr = remove_html_tags(it.get("briefTranslate") or "")
+        title = brief[:80] if brief else (f"{account_name} {pub}".strip() or account_display)
+        title_tr = brief_tr[:80] if brief_tr else ""
+        original_flag = it.get("originalFlag")
+        if original_flag == 0:
+            original_label = "转发"
+        elif original_flag == 1:
+            original_label = "原创"
+        else:
+            original_label = ""
+        forward = it.get("forwardPost") if isinstance(it.get("forwardPost"), dict) else None
+        forward_line = ""
+        if forward:
+            fa = (forward.get("accountName") or "").strip()
+            fb = remove_html_tags(forward.get("brief") or "")
+            ft = remove_html_tags(forward.get("briefTranslate") or "")
+            bits = [x for x in (fa, fb or ft) if x]
+            forward_line = " | ".join(bits)
+        sec_line, _ = _security_display_list(it.get("securityList"))
+        ind_line = _industry_display_list(it.get("industryList"))
+        region_line = _region_display_list(it.get("regionList"))
+        out.append(
+            {
+                "标题": title,
+                "中文标题": title_tr,
+                "文件时间": pub,
+                "账号": account_display,
+                "账号简介": (it.get("accountIntroduction") or "") or "",
+                "原创标签": original_label,
+                "观点类型": _category_display_list(it.get("categoryList")),
+                "所属证券": sec_line,
+                "所属板块": ind_line,
+                "所属区域": region_line,
+                "摘要": brief,
+                "中文摘要": brief_tr,
+                "转发原帖": forward_line,
+                "类型": "海外社媒观点",
+                "类型ID": str(it.get("overseasOpinionId", "") or ""),
+            }
+        )
+    return out
+
+
 def _resolve_industries(industries: List[str]) -> List[str]:
     if not industries:
         return []
@@ -195,10 +308,11 @@ def _resolve_industries(industries: List[str]) -> List[str]:
     return results
 
 
-def _resolve_regions(regions: List[str]) -> List[str]:
+def _resolve_regions(regions: List[str], region_map: Optional[dict] = None) -> List[str]:
     if not regions:
         return []
-    valid_ids = set(REGIONS_MAP.values())
+    mapping = region_map or REGIONS_MAP
+    valid_ids = set(mapping.values())
     bad: List[str] = []
     results: List[str] = []
     for raw in regions:
@@ -209,17 +323,55 @@ def _resolve_regions(regions: List[str]) -> List[str]:
             if r not in results:
                 results.append(r)
             continue
-        result = match_best(r, list(REGIONS_MAP.keys()))
+        result = match_best(r, list(mapping.keys()))
         if not result:
             bad.append(r)
-        elif REGIONS_MAP.get(result) not in results:
-            results.append(str(REGIONS_MAP[result]))
+        elif mapping.get(result) not in results:
+            results.append(str(mapping[result]))
     if bad:
-        raise ValidationError(f"无法识别的地区：{'、'.join(bad)}。可选：{'、'.join(REGIONS_MAP.keys())}（或地区 ID，见 get_regions）")
+        raise ValidationError(
+            f"无法识别的地区：{'、'.join(bad)}。可选：{'、'.join(mapping.keys())}（或地区 ID）"
+        )
     return results
 
 
-def _clean_keyword(keyword: str, securities=None, institutions=None, industries=None) -> str:
+def _resolve_social_categories(category_list: Optional[List[str]]) -> List[str]:
+    if not category_list:
+        return []
+    bad: List[str] = []
+    results: List[str] = []
+    for raw in category_list:
+        item = str(raw).strip()
+        if not item:
+            continue
+        if item in SOCIAL_CATEGORY_CODES:
+            code = item
+        elif item in SOCIAL_CATEGORY_CODE_MAP:
+            code = SOCIAL_CATEGORY_CODE_MAP[item]
+        else:
+            matched = match_best(item, list(SOCIAL_CATEGORY_LABEL.keys()) + list(SOCIAL_CATEGORY_CODE_MAP.keys()))
+            if matched in SOCIAL_CATEGORY_CODES:
+                code = matched
+            elif matched in SOCIAL_CATEGORY_CODE_MAP:
+                code = SOCIAL_CATEGORY_CODE_MAP[matched]
+            else:
+                bad.append(item)
+                continue
+        if code not in results:
+            results.append(code)
+    if bad:
+        opts = "、".join(f"{v}({k})" for k, v in SOCIAL_CATEGORY_LABEL.items())
+        raise ValidationError(f"无法识别的观点类型：{'、'.join(bad)}。可选：{opts}")
+    return results
+
+
+def _normalize_source(source: str) -> str:
+    raw = (source or SOURCE_INSTITUTION).strip()
+    key = raw.lower() if raw.isascii() else raw
+    return SOURCE_ALIASES.get(key) or SOURCE_ALIASES.get(raw) or raw.lower()
+
+
+def _clean_keyword(keyword: str, securities=None, institutions=None, industries=None, accounts=None) -> str:
     if not keyword:
         return ""
     keyword = (
@@ -227,9 +379,12 @@ def _clean_keyword(keyword: str, securities=None, institutions=None, industries=
         .replace("、", " ").replace("，", " ")
         .replace(", ", " ").replace(",", " ")
     )
-    for token in ("外资机构观点", "外资独立观点", "独立观点", "机构观点"):
+    for token in (
+        "外资机构观点", "外资独立观点", "独立观点", "机构观点",
+        "海外社媒观点", "社媒观点", "海外观点",
+    ):
         keyword = keyword.replace(token, "")
-    for items in (securities, institutions, industries):
+    for items in (securities, institutions, industries, accounts):
         if items:
             for item in items:
                 keyword = keyword.replace(str(item), "")
@@ -302,8 +457,11 @@ def opinion_finder(
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
     institutions: Optional[List[str]] = None,
+    accounts: Optional[List[str]] = None,
     industries: Optional[List[str]] = None,
     region_list: Optional[List[str]] = None,
+    category_list: Optional[List[str]] = None,
+    original_flag: Optional[int] = None,
     rating_list: Optional[List[str]] = None,
     rating_change_list: Optional[List[str]] = None,
     rank_type: int = 1,
@@ -315,12 +473,20 @@ def opinion_finder(
 ):
     """
     source: institution — 外资机构观点（foreign-opinion/v2/getList + getDetail 下载正文）；
-            independent — 外资独立观点（independent-opinion/getList），可配合 download 下载 HTML。
+            independent — 外资独立观点（independent-opinion/getList），可配合 download 下载 HTML；
+            social — 海外社媒观点（overseasOpinion/getList + getDetail），账号名可自动解析为 accountId。
     """
-    source = (source or "institution").strip().lower()
-    if source not in ("institution", "independent"):
+    source = _normalize_source(source)
+    if source not in (SOURCE_INSTITUTION, SOURCE_INDEPENDENT, SOURCE_SOCIAL):
         return format_response(
-            {"state": "error", "message": "source 仅支持 institution（外资机构观点）或 independent（外资独立观点）", "data": []},
+            {
+                "state": "error",
+                "message": (
+                    "source 仅支持 institution（外资机构观点）、"
+                    "independent（外资独立观点）或 social（海外社媒观点）"
+                ),
+                "data": [],
+            },
             "foreign_opinion", output_dir=output_dir)
 
     if get_authorization_token() is None:
@@ -330,13 +496,15 @@ def opinion_finder(
 
     try:
         limit = resolve_result_limit(limit, download, "foreign_opinion")
-        if download:
+        if download and source in (SOURCE_INSTITUTION, SOURCE_SOCIAL):
             guard_opinion_detail_download(limit, confirm)
         headers = get_authorization_headers()
-        
+
         industry_ids = _resolve_industries(industries) if industries else []
         org_ids: List[str] = []
-        if institutions and source == "institution":
+        account_ids: List[str] = []
+
+        if institutions and source == SOURCE_INSTITUTION:
             org_ids, inst_notes, inst_candidates = resolve_institution_tokens(
                 institutions,
                 headers,
@@ -355,7 +523,42 @@ def opinion_finder(
                 return format_response(
                     {"state": "error", "message": msg, "data": []},
                     "foreign_opinion", output_dir=output_dir)
-        region_ids = _resolve_regions(region_list) if region_list and source == "institution" else []
+
+        account_tokens: List[str] = []
+        if source == SOURCE_SOCIAL:
+            # --accounts 优先；未传时兼容用 --institutions 作为账号名
+            for token in (accounts or []) + ([] if accounts else (institutions or [])):
+                t = str(token).strip()
+                if t and t not in account_tokens:
+                    account_tokens.append(t)
+        if account_tokens:
+            account_ids, acct_notes, acct_candidates = resolve_overseas_account_tokens(
+                account_tokens, headers
+            )
+            if acct_candidates:
+                return format_response(
+                    {"state": "error", "message": acct_candidates, "data": []},
+                    "foreign_opinion", output_dir=output_dir)
+            if not account_ids:
+                msg = "海外社媒账号解析失败"
+                if acct_notes:
+                    msg += "：" + "；".join(acct_notes)
+                return format_response(
+                    {"state": "error", "message": msg, "data": []},
+                    "foreign_opinion", output_dir=output_dir)
+
+        if region_list and source == SOURCE_INSTITUTION:
+            region_ids = _resolve_regions(region_list)
+        elif region_list and source == SOURCE_SOCIAL:
+            region_ids = _resolve_regions(region_list, OVERSEAS_OPINION_REGIONS_MAP)
+        else:
+            region_ids = []
+
+        social_categories = (
+            _resolve_social_categories(category_list) if source == SOURCE_SOCIAL and category_list else []
+        )
+        if source == SOURCE_SOCIAL and original_flag is not None and original_flag not in (0, 1):
+            raise ValidationError("original_flag 仅支持 0（转发）、1（原创），或不传表示全部")
 
         securities_input = list(securities) if securities else []
         if securities_input:
@@ -386,12 +589,12 @@ def opinion_finder(
             payload_base["securityList"] = securities_resolved
         if industry_ids:
             payload_base["industryList"] = industry_ids
-        if rating_list:
-            payload_base["ratingList"] = rating_list
-        if rating_change_list:
-            payload_base["ratingChangeList"] = rating_change_list
 
-        if source == "institution":
+        if source == SOURCE_INSTITUTION:
+            if rating_list:
+                payload_base["ratingList"] = rating_list
+            if rating_change_list:
+                payload_base["ratingChangeList"] = rating_change_list
             if org_ids:
                 payload_base["brokerList"] = org_ids
             if region_ids:
@@ -399,6 +602,18 @@ def opinion_finder(
             url = FOREIGN_OPINION_URL
             formatter = _format_foreign_institution_items
             label = "外资机构观点"
+        elif source == SOURCE_SOCIAL:
+            if account_ids:
+                payload_base["accountIdList"] = account_ids
+            if region_ids:
+                payload_base["regionList"] = region_ids
+            if social_categories:
+                payload_base["categoryList"] = social_categories
+            if original_flag is not None:
+                payload_base["originalFlag"] = int(original_flag)
+            url = OVERSEAS_OPINION_LIST_URL
+            formatter = _format_social_items
+            label = "海外社媒观点"
         else:
             url = INDEPENDENT_OPINION_LIST_URL
             formatter = _format_independent_items
@@ -407,11 +622,14 @@ def opinion_finder(
         keyword_str = _clean_keyword(
             keyword,
             securities_input if securities_input else None,
-            institutions if source == "institution" else None,
+            institutions if source == SOURCE_INSTITUTION else None,
             industries,
+            account_tokens if source == SOURCE_SOCIAL else None,
         )
 
-        all_results, err = _fetch_opinion_pages(url, headers, payload_base, keyword_str, rank_type, limit, formatter, confirm=confirm)
+        all_results, err = _fetch_opinion_pages(
+            url, headers, payload_base, keyword_str, rank_type, limit, formatter, confirm=confirm
+        )
         part_error_message = ""
         if err and not all_results:
             return format_response({"state": "error", "message": err}, "foreign_opinion", output_dir=output_dir)
@@ -427,10 +645,10 @@ def opinion_finder(
 
         additional_message = None
         if download:
-            if source == "independent":
+            if source == SOURCE_INDEPENDENT:
                 dts = download_types or ["html"]
             else:
-                # 机构观点：getDetail 正文，默认原文 txt；可用 zh 下载中文翻译
+                # 机构/社媒观点：getDetail 正文，默认原文 txt；可用 zh 下载中文翻译
                 dts = download_types or ["txt"]
             additional_message = download_files(
                 all_results, "foreign_opinion", output_dir, download_types=dts
@@ -471,14 +689,19 @@ def main():
     import argparse
 
     parser = argparse.ArgumentParser(
-        description="外资机构观点 / 外资独立观点 检索（open-insight）；机构观点 -d 走 getDetail 正文，独立观点 -d 下载 HTML。",
+        description=(
+            "外资机构观点 / 外资独立观点 / 海外社媒观点 检索（open-insight）；"
+            "机构与社媒观点 -d 走 getDetail 正文，独立观点 -d 下载 HTML。"
+        ),
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument(
         "--source",
-        choices=["institution", "independent"],
         default="institution",
-        help="institution=外资机构观点（可 -d 下载正文）；independent=外资独立观点（可 -d 下载 HTML）",
+        help=(
+            "institution=外资机构观点；independent=外资独立观点；"
+            "social=海外社媒观点（也可用 overseas / 海外社媒观点）"
+        ),
     )
     parser.add_argument("-k", "--keyword", default="", help="关键词，可为空")
     parser.add_argument("-sd", "--start-date", default="", help="开始日期 YYYY-MM-DD 或 yyyy-MM-dd HH:mm:ss")
@@ -494,23 +717,39 @@ def main():
     parser.add_argument(
         "--institutions",
         default="",
-        help="券商列表（逗号分隔，仅 institution 源会提交 brokerList）",
+        help="券商列表（逗号分隔，仅 institution 提交 brokerList）；social 未传 --accounts 时也可作账号名",
+    )
+    parser.add_argument(
+        "--accounts",
+        default="",
+        help="海外社媒账号名称或 accountId（逗号分隔，仅 social；唯一匹配自动串联）",
     )
     parser.add_argument("--industries", default="", help="行业关键词列表，逗号分隔")
     parser.add_argument(
         "--region-list",
         default="",
-        help="区域列表（逗号分隔；仅 institution 源），可为区域代码或中文名",
+        help="区域列表（逗号分隔；institution / social），可为区域代码或中文名",
+    )
+    parser.add_argument(
+        "--category-list",
+        default="",
+        help="观点类型（仅 social）：opinion/news/dataAnalysis/promotion 或中文名，逗号分隔",
+    )
+    parser.add_argument(
+        "--original-flag",
+        type=int,
+        default=None,
+        help="原创筛选（仅 social）：0=仅转发，1=仅原创；不传=全部",
     )
     parser.add_argument(
         "--rating-list",
         default="",
-        help="评级：buy,overweight,neutral,underweight,sell",
+        help="评级（仅 institution）：buy,overweight,neutral,underweight,sell",
     )
     parser.add_argument(
         "--rating-change-list",
         default="",
-        help="评级变动：upgrade,maintain,downgrade,initiate",
+        help="评级变动（仅 institution）：upgrade,maintain,downgrade,initiate",
     )
     parser.add_argument("--rank-type", type=int, default=1, help="1 综合排序 2 时间倒序")
     parser.add_argument(
@@ -520,14 +759,17 @@ def main():
         type=parse_bool_flag,
         nargs="?",
         const=True,
-        help="检索后下载：institution 走 getDetail 正文（txt/zh）；independent 下载 HTML",
+        help="检索后下载：institution/social 走 getDetail 正文（txt/zh）；independent 下载 HTML",
     )
     parser.add_argument("-od", "--output-dir", default=None, help="结果与下载文件保存目录路径，建议使用绝对路径")
     parser.add_argument(
         "-dt",
         "--download-types",
         default=None,
-        help="下载类型。institution：txt（原文）、zh（中文翻译）；independent：html、html_zh。不传时 institution 默认 txt，independent 默认 html",
+        help=(
+            "下载类型。institution/social：txt（原文）、zh（中文翻译）；"
+            "independent：html、html_zh。不传时 institution/social 默认 txt，independent 默认 html"
+        ),
     )
 
     parser.add_argument("--yes", "--confirm", dest="confirm", action="store_true", help="确认积分消耗较大的拉取或下载（须先征得用户同意）")
@@ -537,8 +779,10 @@ def main():
     keyword = args.keyword or ""
     securities = _parse_str_list(args.securities)
     institutions = _parse_str_list(args.institutions)
+    accounts = _parse_str_list(args.accounts)
     industries = _parse_str_list(args.industries)
     region_list = _parse_str_list(args.region_list)
+    category_list = _parse_str_list(args.category_list)
     rating_list = _parse_str_list(args.rating_list)
     rating_change_list = _parse_str_list(args.rating_change_list)
     start_date = args.start_date or None
@@ -546,9 +790,10 @@ def main():
     limit = resolve_result_limit(args.limit, bool(args.download), "foreign_opinion")
     rank_type = int(args.rank_type or 1)
     output_dir = args.output_dir or None
+    source = _normalize_source(args.source)
     if args.download_types:
         download_types = _parse_download_types(args.download_types)
-    elif args.source == "institution":
+    elif source in (SOURCE_INSTITUTION, SOURCE_SOCIAL):
         download_types = ["txt"]
     else:
         download_types = _parse_download_types(
@@ -556,14 +801,17 @@ def main():
         )
 
     out = opinion_finder(
-        source=args.source,
+        source=source,
         keyword=keyword,
         securities=securities,
         start_date=start_date,
         end_date=end_date,
         institutions=institutions,
+        accounts=accounts,
         industries=industries,
         region_list=region_list,
+        category_list=category_list,
+        original_flag=args.original_flag,
         rating_list=rating_list,
         rating_change_list=rating_change_list,
         rank_type=rank_type,

@@ -1,0 +1,40 @@
+{
+  "name": "gangtise-research",
+  "displayName": "岗升投研专家",
+  "displayNameEn": "Gangtise Research Kit",
+  "description": "覆盖公司一页通、市场复盘、主题跟踪、同业对比与 ETF/基金分析等投研工作流，依赖已上架连接器 gangtise-mcp。",
+  "version": "1.0.0",
+  "author": {
+    "name": "Gangtise"
+  },
+  "icon": "avatars/expert.png",
+  "skills": [
+    "./skills/deep-research-report",
+    "./skills/financial-due-diligence",
+    "./skills/gangtise-chip",
+    "./skills/gangtise-comparable-company",
+    "./skills/gangtise-etf-analysis",
+    "./skills/gangtise-etf-flow",
+    "./skills/gangtise-event-review",
+    "./skills/gangtise-fund-darkhorse",
+    "./skills/gangtise-fund-picker",
+    "./skills/gangtise-investment-logic",
+    "./skills/gangtise-investment-note",
+    "./skills/gangtise-kline-chart",
+    "./skills/gangtise-management-sentiment",
+    "./skills/gangtise-market-review",
+    "./skills/gangtise-one-pager",
+    "./skills/gangtise-opinion-summarizer",
+    "./skills/gangtise-paper-trade",
+    "./skills/gangtise-peer-comparison",
+    "./skills/gangtise-research-outline",
+    "./skills/gangtise-reverse-dcf",
+    "./skills/gangtise-stock-pool-barra",
+    "./skills/gangtise-stock-review",
+    "./skills/gangtise-thematic-investment",
+    "./skills/gangtise-theme-tracking",
+    "./skills/gangtise-valuation-model",
+    "./skills/merrill-lynch-monitor",
+    "./skills/pe-deal-calc"
+  ]
+}

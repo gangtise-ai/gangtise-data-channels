@@ -237,6 +237,7 @@ insight.foreign-report.download:
   path: /foreign-report/download/file
   kind: download
   retry: no-replay
+  timeout_s: 600
   tool: foreign_report
 insight.pamirs.download:
   method: GET

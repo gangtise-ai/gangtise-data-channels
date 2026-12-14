@@ -490,6 +490,7 @@ class HttpMiddleware:
             for key, value in oauth_identity.items():
                 extra.setdefault(key, value)
 
+        method = (scope.get("method") or "GET").upper()
         if self._is_mcp_path(path) and (auth or creds or oauth_creds):
             _log_inbound_auth(
                 path=path,

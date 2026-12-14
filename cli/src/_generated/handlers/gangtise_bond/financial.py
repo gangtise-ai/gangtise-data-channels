@@ -250,6 +250,10 @@ def _prepare_field_list(
             for dep in margin_deps[key]:
                 _append_unique(api_fields, dep, seen_api)
 
+    # 指定科目时仍带回币种/单位，避免输出裁列后丢失数值口径
+    for meta in ("currency", "unit"):
+        _append_unique(api_fields, meta, seen_api)
+
     return api_fields, margins_needed, requested_en
 
 
@@ -293,7 +297,16 @@ def _apply_computed_income_margins(
     return out
 
 
-_OUTPUT_META_COLS = ("security_abbr", "security_code", "date")
+# 指定 --field-list 时始终保留：身份列 + 币种/单位（中英文列名均兼容）
+_OUTPUT_META_COLS = (
+    "security_abbr",
+    "security_code",
+    "date",
+    "币种",
+    "单位",
+    "currency",
+    "unit",
+)
 
 
 def _output_column_for_field(en: str, field_map: dict, df: pd.DataFrame) -> Optional[str]:
@@ -674,7 +687,7 @@ def _format_financial_output_table(
     for col in list(data.columns):
         if col in col_map:
             data.rename(columns={col: col_map[col]}, inplace=True)
-    front = ["security_abbr", "security_code", "date"]
+    front = list(_OUTPUT_META_COLS)
     columns = [c for c in front if c in data.columns] + [
         c for c in data.columns if c not in front
     ]

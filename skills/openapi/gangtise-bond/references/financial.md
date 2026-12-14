@@ -18,7 +18,7 @@
 | `-sd` / `--start-date` | 否 | 开始日期 |
 | `-ed` / `--end-date` | 否 | 结束日期 |
 | `--report-type` | 否 | 默认 `consolidated` |
-| `--field-list` | 否 | 科目英文名；不传返回全部科目 |
+| `--field-list` | 否 | 科目英文名；不传返回全部科目；指定时仍始终保留币种、单位 |
 | `-od` / `--output-dir` | 否 | 结果保存目录 |
 
 ## 调用示例

@@ -1,0 +1,6 @@
+{
+  "$schema": "https://developers.openai.com/schemas/agent-plugins/1.0.0.json",
+  "name": "gangtise-research",
+  "version": "1.0.0",
+  "description": "Gangtise 投研：research-mcp skills + 远程 Gangtise MCP（可选积分 hooks）"
+}

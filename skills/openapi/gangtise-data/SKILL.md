@@ -1,7 +1,7 @@
 ---
 name: gangtise-data
-description: 通过 Gangtise 金融 Open API 拉取结构化量化数据，覆盖：行情（日K/分钟K/实时快照，A股/港股/美股及交易所/概念/行业指数）、A股个股与板块日资金流向、估值分位、财务三大报表（含发债公司三表）、主营构成、股东结构、盈利预测（券商一致预期）、行业指标时序（宏观/行业/产品）、公司指标（EDE，A股/港股/美股/债券/基金）、题材指数画像与成分股、板块成分股与指数成分股权重；证券解析（security）已嵌入各数据脚本，可按证券名称、简称、拼音或代码指代标的，更推荐名称查询。当用户需要可落盘的表格化行情与基本面数据，或题材 Markdown 画像时使用。
-version: 1.8.0
+description: 通过 Gangtise 金融 Open API 拉取结构化量化数据，覆盖：行情（日K/分钟K/实时快照，A股/港股/美股及交易所/概念/行业指数）、A股个股与板块日资金流向、估值分位、财务三大报表（含发债公司三表）、主营构成、股东结构、盈利预测（券商一致预期）、行业指标时序（宏观/行业/产品）、公司指标（EDE，A股/港股/美股/债券/基金）、题材指数画像与成分股、板块成分股与指数成分股权重、公开汇率折算（Frankfurter，无网回退本地 snapshot）；证券解析（security）已嵌入各数据脚本，可按证券名称、简称、拼音或代码指代标的，更推荐名称查询。当用户需要可落盘的表格化行情与基本面数据、跨币种折算，或题材 Markdown 画像时使用。
+version: 1.8.1
 author: Gangtise
 metadata:
   category: openapi
@@ -31,6 +31,7 @@ metadata:
 - **题材指数**（基本信息 + 成分股，Markdown 输出；`--type info|securities|all`）：`scripts/concept.py`
 - **成分股**（板块成分股 + 指数成分股权重，CSV 输出）：`scripts/constituents.py`（旧入口 `block_constituents.py` 仍可用）
 - **证券解析 / 代码搜索**（独立脚本 `scripts/security.py`，逻辑已嵌入上文各数据脚本）
+- **汇率查询 / 折算**（公开 Frankfurter；无网回退 `assets/fx_snapshots`）：`scripts/fx.py`
 
 使用场景：
 
@@ -52,7 +53,7 @@ metadata:
 
 **报告期（财务 / 主营）**：命令行统一使用 **Q1 / Q2 / Q3 / Q4 / Q0**（分别对应一季报、中报、三季报、年报、最新一期）；脚本内再映射为 Open API 所需枚举（详见各 `references`）。
 
-调用各脚本前，请阅读对应 **[references](./references/)** 中的参数与返回说明。
+**调用纪律**：具体参数、枚举、默认值与返回字段以本 SKILL 已写明内容及对应 **[references](./references/)** 为准——文档已写全，请直接信任并 Read，**不要**用 `python … --help`、空跑试错或并行乱开脚本探路。不确定时先打开对应 reference，再按文档拼好命令一次执行。
 
 ## 使用说明
 
@@ -301,3 +302,17 @@ python3 scripts/security.py -k 贵州茅台
 ```bash
 python3 scripts/security.py -k 银行 -c index --top 10 -l 5
 ```
+
+### 13. 汇率查询 / 折算（`fx.py`）
+
+跨市场市值、营收、PS/PE 对比涉及 **CNY / HKD / USD** 等时，**必须先跑本脚本**，禁止凭记忆汇率。约定 **1 from = rate to**。在线源为 Frankfurter（无 key；需白名单 `api.frankfurter.dev`）；不可达时提示无法访问并回退 `assets/fx_snapshots/`。
+
+```bash
+python3 scripts/fx.py --pair HKD/CNY,USD/CNY
+```
+
+```bash
+python3 scripts/fx.py --from HKD --to CNY --amount 46700000000
+```
+
+详见 [汇率调用指导](./references/fx.md)。

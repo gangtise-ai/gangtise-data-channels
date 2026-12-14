@@ -393,6 +393,39 @@ def test_file_title_strips_path_separator():
     assert "/" not in get_file.safe_file_title({"title": "Week Ending 9/26/2026", "url": ""})
 
 
+def test_foreign_report_download_timeout_is_600():
+    pkg, gf = _load("gangtise-file", "get_file")
+    assert gf._download_timeout("外资研报") == (gf.DOWNLOAD_CONNECT_TIMEOUT, 600)
+    assert gf._download_timeout("研究报告") == (gf.DOWNLOAD_CONNECT_TIMEOUT, 300)
+    with patch(f"{pkg}.get_file.authorized_request", return_value=MagicMock(status_code=200)) as req:
+        gf._request_download("123", "外资研报", "pdf", {})
+    assert req.call_args.kwargs["timeout"] == (gf.DOWNLOAD_CONNECT_TIMEOUT, 600)
+    with patch(f"{pkg}.get_file.authorized_request", return_value=MagicMock(status_code=200)) as req:
+        gf._request_download("123", "研究报告", "pdf", {})
+    assert req.call_args.kwargs["timeout"] == (gf.DOWNLOAD_CONNECT_TIMEOUT, 300)
+
+
+def test_foreign_report_timeout_error_message():
+    import requests
+
+    pkg, gf = _load("gangtise-file", "get_file")
+    msg = gf._format_download_timeout_error("外资研报", requests.ReadTimeout())
+    assert "600" in msg and "pdf" in msg
+    with patch(f"{pkg}.get_file.get_authorization_headers", return_value={}), \
+         patch(f"{pkg}.get_file.authorized_request", side_effect=requests.ReadTimeout("timed out")):
+        out = gf.get_file("123", "外资研报", download_type="pdf")
+    assert out.startswith("获取文件失败：")
+    assert "600" in out and "稍后重试" in out
+
+
+def test_kb_foreign_report_download_timeout_is_600():
+    pkg, gf = _load("gangtise-kb", "get_file")
+    assert gf._download_timeout("外资研报") == (gf.DOWNLOAD_CONNECT_TIMEOUT, 600)
+    with patch(f"{pkg}.get_file.authorized_request", return_value=MagicMock(status_code=200)) as req:
+        gf._request_download("123", "外资研报", "pdf", {})
+    assert req.call_args.kwargs["timeout"] == (gf.DOWNLOAD_CONNECT_TIMEOUT, 600)
+
+
 def test_calendar_publish_window_is_and_with_event_time():
     _, cal = _load("gangtise-file", "investment_calendar")
     start, end = cal._format_time_range("2026-03-01", "2026-03-02")
@@ -509,13 +542,13 @@ def test_financial_margin_field_list_uses_api_safe_deps():
     )
     assert margins == {"grossProfitMargin", "netProfitMargin"}
     assert requested == ["opRev", "grossProfitMargin", "netProfitMargin"]
-    assert set(api) == {"opRev", "opCost", "netProfit"}
+    assert set(api) == {"opRev", "opCost", "netProfit", "currency", "unit"}
     assert "operatingRevenue" not in api and "operatingCost" not in api
     api_only, margins_only, _ = fin._prepare_field_list(["毛利率"], "income", "a_share")
     assert margins_only == {"grossProfitMargin"}
-    assert set(api_only) == {"opRev", "opCost"}
+    assert set(api_only) == {"opRev", "opCost", "currency", "unit"}
     hk_api, _, _ = fin._prepare_field_list(["净利率"], "income", "hk")
-    assert set(hk_api) == {"opRev", "netProfit"}
+    assert set(hk_api) == {"opRev", "netProfit", "currency", "unit"}
 
 
 def test_private_record_finder_normalizes_cn_filters():

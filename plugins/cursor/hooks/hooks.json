@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "./hooks/update_check.sh"
+      }
+    ],
+    "beforeMCPExecution": [
+      {
+        "command": "./hooks/credit_warn.sh"
+      }
+    ],
+    "afterMCPExecution": [
+      {
+        "command": "./hooks/credit_warn.sh"
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": "./hooks/credit_warn.sh"
+      }
+    ],
+    "postToolUse": [
+      {
+        "command": "./hooks/credit_warn.sh"
+      }
+    ]
+  }
+}
